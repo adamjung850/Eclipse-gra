@@ -3,7 +3,7 @@ import { CRAFTING_RECIPES } from '../world/CraftingRecipes.js';
 import { ITEM_REGISTRY } from '../world/ItemTypes.js';
 import { CursorManager } from '../systems/CursorManager.js';
 import { BiomeSystem } from '../world/BiomeSystem.js';
-import { getAutoSaveEnabled, getAutoSaveIntervalSec, getCurrentUser, getSaveMetaForCurrentUser, saveGameProgress, setAutoSaveEnabled, setAutoSaveIntervalSec, } from '../systems/AccountSystem.js';
+import { getAutoSaveEnabled, getAutoSaveIntervalSec, getCurrentUser, getProfile, getSaveMetaForCurrentUser, saveGameProgress, setAutoSaveEnabled, setAutoSaveIntervalSec, } from '../systems/AccountSystem.js';
 export class UIScene extends Phaser.Scene {
     player;
     gameScene;
@@ -456,7 +456,7 @@ export class UIScene extends Phaser.Scene {
         this.invContainer.add(closeCont);
         // Stats Box
         this.createCharacterStatsSection(panelX + 18, panelY + 48);
-        // Equipment Slots (8 slots)
+        // Equipment Slots (9 slots, w tym druga ręka)
         this.createEquipmentSlotsSection(panelX + 254, panelY + 48);
         // Full 45 Slots: Hotbar (0-8) + Backpack (9-44)
         this.createAllInventorySlotsSection(panelX + 18, panelY + 224);
@@ -496,23 +496,24 @@ export class UIScene extends Phaser.Scene {
     createEquipmentSlotsSection(x, y) {
         const equipDefs = [
             { slot: EquipSlotType.HELMET, label: 'Hełm', ox: 0, oy: 0 },
-            { slot: EquipSlotType.CHEST, label: 'Zbroja', ox: 68, oy: 0 },
-            { slot: EquipSlotType.LEGS, label: 'Spodnie', ox: 136, oy: 0 },
-            { slot: EquipSlotType.BOOTS, label: 'Buty', ox: 204, oy: 0 },
-            { slot: EquipSlotType.RING_1, label: 'Pierść. 1', ox: 0, oy: 84 },
-            { slot: EquipSlotType.RING_2, label: 'Pierść. 2', ox: 68, oy: 84 },
-            { slot: EquipSlotType.AMULET, label: 'Amulet', ox: 136, oy: 84 },
-            { slot: EquipSlotType.CAPE, label: 'Peleryna', ox: 204, oy: 84 }
+            { slot: EquipSlotType.CHEST, label: 'Zbroja', ox: 60, oy: 0 },
+            { slot: EquipSlotType.LEGS, label: 'Spodnie', ox: 120, oy: 0 },
+            { slot: EquipSlotType.RING_1, label: 'Pierść. 1', ox: 0, oy: 60 },
+            { slot: EquipSlotType.RING_2, label: 'Pierść. 2', ox: 60, oy: 60 },
+            { slot: EquipSlotType.AMULET, label: 'Amulet', ox: 120, oy: 60 },
+            { slot: EquipSlotType.BOOTS, label: 'Buty', ox: 0, oy: 120 },
+            { slot: EquipSlotType.CAPE, label: 'Peleryna', ox: 60, oy: 120 },
+            { slot: EquipSlotType.OFFHAND, label: 'Druga ręka', ox: 120, oy: 120 }
         ];
-        const slotSize = 50;
+        const slotSize = 42;
         equipDefs.forEach((def) => {
             const container = this.add.container(x + def.ox, y + def.oy);
             const box = this.add.graphics();
             this.drawCrystalSlot(box, slotSize, 0x3b4d6b, 0.2, 0x0b1220);
             container.add(box);
-            const placeholderLabel = this.add.text(slotSize / 2, slotSize + 10, def.label, {
+            const placeholderLabel = this.add.text(slotSize / 2, slotSize + 7, def.label, {
                 fontFamily: 'Consolas, monospace',
-                fontSize: '9px',
+                fontSize: '8px',
                 color: '#64748b',
                 align: 'center'
             });
@@ -520,7 +521,7 @@ export class UIScene extends Phaser.Scene {
             placeholderLabel.setName('placeholder');
             container.add(placeholderLabel);
             const icon = this.add.image(slotSize / 2, slotSize / 2, 'icon_pickaxe');
-            icon.setDisplaySize(30, 30);
+            icon.setDisplaySize(28, 28);
             icon.setVisible(false);
             icon.setName('icon');
             container.add(icon);
@@ -895,6 +896,10 @@ export class UIScene extends Phaser.Scene {
         this.dragOrigin = null;
     }
     isEquipSlotCompatible(itemEquipSlot, targetEquipSlot) {
+        // Druga ręka: wszystko, co da się trzymać (narzędzia, broń, pochodnie, bloki, materiały),
+        // ale nie części zbroi ani akcesoria.
+        if (targetEquipSlot === EquipSlotType.OFFHAND)
+            return !itemEquipSlot;
         if (!itemEquipSlot)
             return false;
         if (itemEquipSlot === targetEquipSlot)
@@ -1070,7 +1075,22 @@ export class UIScene extends Phaser.Scene {
             const temp = currentEquip.item;
             currentEquip.item = this.cursorSlot.item;
             currentEquip.count = 1;
-            if (temp) {
+            if (equipSlotType === EquipSlotType.OFFHAND) {
+                // Do drugiej ręki bierzemy dokładnie 1 sztukę ze stacka, resztę zostawiamy na kursorze
+                this.cursorSlot.count -= 1;
+                if (this.cursorSlot.count <= 0) {
+                    this.cursorSlot = { item: null, count: 0 };
+                }
+                if (temp) {
+                    if (!this.cursorSlot.item) {
+                        this.cursorSlot = { item: temp, count: 1 };
+                    }
+                    else {
+                        this.player.addItem(temp.id, 1);
+                    }
+                }
+            }
+            else if (temp) {
                 this.cursorSlot = { item: temp, count: 1 };
             }
             else {
@@ -1670,7 +1690,7 @@ export class UIScene extends Phaser.Scene {
                 countLabel.setVisible(false);
             }
         }
-        // 2. Refresh 8 equipment slots
+        // 2. Refresh 9 equipment slots
         for (const slotKey of Object.keys(this.equipSlots)) {
             const container = this.equipSlots[slotKey];
             const equipData = this.player.equipment[slotKey];
@@ -2981,7 +3001,8 @@ export class UIScene extends Phaser.Scene {
             });
         }
         else if (tab === 'save') {
-            const user = getCurrentUser() || 'Gość';
+            const currentUser = getCurrentUser();
+            const user = currentUser ? getProfile(currentUser).displayName : 'Gość';
             const meta = getSaveMetaForCurrentUser();
             const formatTime = (ts) => {
                 const d = new Date(ts);

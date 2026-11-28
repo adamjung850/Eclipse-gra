@@ -64,7 +64,7 @@ export class CharacterRenderer {
         return out;
     }
     /**
-     * Generates all 6 player sprite frames (idle, walk_0..3, jump) from CharacterConfig.
+     * Generates all 8 player sprite frames (idle, walk_0..3, jump, punch_0..1) from CharacterConfig.
      */
     static renderPlayerTextures(scene, cfg) {
         const frames = [
@@ -73,7 +73,11 @@ export class CharacterRenderer {
             { key: 'player_walk_1', legOffset: 0, armAngle: 0 },
             { key: 'player_walk_2', legOffset: 2, armAngle: -18 },
             { key: 'player_walk_3', legOffset: 0, armAngle: 0 },
-            { key: 'player_jump', legOffset: -2, armAngle: -32 }
+            { key: 'player_jump', legOffset: -2, armAngle: -32 },
+            // Cios pustą ręką: zamach w tył, potem wyprowadzenie tej samej ręki, którą ma postać
+            // (postać rysowana jest w prawo; dodatni kąt cofa ramię, ujemny wyprowadza je w przód)
+            { key: 'player_punch_0', legOffset: 0, armAngle: 45 },
+            { key: 'player_punch_1', legOffset: 0, armAngle: -95 }
         ];
         for (const f of frames) {
             let canvasTex = null;

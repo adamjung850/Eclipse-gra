@@ -95,6 +95,7 @@ export var EquipSlotType;
     EquipSlotType["RING_2"] = "ring2";
     EquipSlotType["AMULET"] = "amulet";
     EquipSlotType["CAPE"] = "cape";
+    EquipSlotType["OFFHAND"] = "offhand";
 })(EquipSlotType || (EquipSlotType = {}));
 export var CraftingStation;
 (function (CraftingStation) {
@@ -113,7 +114,7 @@ export const GAME_CONSTANTS = {
     CAVERN_DEPTH: 105,
     CRYSTAL_DEPTH: 145,
     NETHER_DEPTH: 190,
-    VOID_DEPTH: 222,
+    VOID_DEPTH: 226,
     BEDROCK_DEPTH: 234,
     GRAVITY: 980,
     PLAYER_SPEED: 210,

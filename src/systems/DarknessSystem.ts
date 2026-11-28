@@ -9,13 +9,17 @@ import { Player } from '../entities/Player.js';
  * - On the surface, the player sees sky, trees, and grass.
  * - Beneath the grass, the first dirt block is visible in daylight.
  * - From the 2nd dirt block downward, a mega-smooth vertical gradient smoothly transitions
- *   from daylight (alpha 0.0) into deep subterranean atmospheric gloom (alpha 0.86).
- * - Light sources softly illuminate through the gloom with smooth quadratic falloff:
- *   - Player personal aura (~140px radius, or ~230px with a held torch).
+ *   from daylight (alpha 0.0) into PITCH BLACK (alpha 1.0) — underground is invisible.
+ * - Only light sources expose the caves; the player has no aura of their own:
+ *   - A torch held in hand (~230px radius).
  *   - Placed torches (~180px radius).
  *   - Vormak boss glowing cyan neon joints (~100px radius).
+ * - The daylight gradient is anchored to the terrain height from the generator — NOT to the
+ *   editable surface cache — so digging a shaft never leaves an unshadowed column behind.
+ * - Night: a soft blue overlay (driven by the day/night cycle) dims the world like Minecraft
+ *   instead of turning the surface into pure black.
  * - Renders directly in world coordinates on a single Graphics layer, maintaining 100%
- *   pixel alignment across all camera zooms (1.55x) and viewports.
+ *   pixel alignment across all camera zooms (1.5x) and viewports.
  */
 export class DarknessSystem {
   private scene: Phaser.Scene;
@@ -23,6 +27,9 @@ export class DarknessSystem {
   private player: Player;
   public darknessGraphic: Phaser.GameObjects.Graphics;
   public extraLightPos: { x: number; y: number; radius: number } | null = null;
+  /** 0 = dzień, 1 = głęboka noc (ustawiane z DayNightSystem w GameScene). */
+  public nightFactor: number = 0;
+  private nightOverlay: Phaser.GameObjects.Rectangle;
 
   constructor(scene: Phaser.Scene, worldManager: WorldManager, player: Player) {
     this.scene = scene;
@@ -32,10 +39,23 @@ export class DarknessSystem {
     this.darknessGraphic = scene.add.graphics();
     // Depth: 16 (Above world tiles and tree branches, but below player tool, combat float text and UI)
     this.darknessGraphic.setDepth(16);
+
+    // Nocne przyciemnienie świata — jedna płachta w przestrzeni ekranu, tuż pod mrokiem podziemi.
+    // Dzięki temu noc jest widoczna (jak w Minecrafcie), a nie czarna dziura.
+    const W = scene.scale.width;
+    const H = scene.scale.height;
+    this.nightOverlay = scene.add.rectangle(W / 2, H / 2, Math.max(W, H) * 4, Math.max(W, H) * 4, 0x081226, 0);
+    this.nightOverlay.setScrollFactor(0);
+    this.nightOverlay.setDepth(15.9);
   }
 
   public update(): void {
     this.darknessGraphic.clear();
+
+    // Nocne przyciemnienie: łagodny, chłodny półmrok zamiast czerni.
+    const nightAlpha = Math.max(0, Math.min(1, this.nightFactor)) * 0.40;
+    this.nightOverlay.setAlpha(nightAlpha);
+    this.nightOverlay.setVisible(nightAlpha > 0.005);
 
     const cam = this.scene.cameras.main;
     const T = GAME_CONSTANTS.TILE_SIZE; // 24
@@ -49,9 +69,12 @@ export class DarknessSystem {
     const playerX = this.player.x;
     const playerY = this.player.y;
 
+    // Gracz nie ma własnej aury światła — podziemia odsłania tylko trzymana lub postawiona pochodnia.
+    // Pochodnia w drugiej ręce też świeci, więc można kopać z pochodnią w lewej dłoni.
     const activeItem = this.player.getSelectedItem();
-    const isHoldingTorch = activeItem?.id === 'torch';
-    const playerRadius = isHoldingTorch ? 230 : 140;
+    const offhandItem = this.player.getOffhandItem();
+    const isHoldingTorch = activeItem?.id === 'torch' || offhandItem?.id === 'torch';
+    const playerRadius = isHoldingTorch ? 230 : 0;
     const playerRadiusSq = playerRadius * playerRadius;
 
     // Placed torches in visible area
@@ -65,12 +88,14 @@ export class DarknessSystem {
       }
     });
 
-    const gloomColor = 0x030612; // Deep midnight slate/obsidian gloom
-    const maxGloomAlpha = 0.86;  // Dark ambient gloom (not pitch black void)
+    const gloomColor = 0x000000; // Całkowita czerń podziemi
+    const maxGloomAlpha = 1.0;   // Alpha 1.0 = kamień jest kompletnie niewidoczny
     const gradHeight = 144;      // ~6 blocks smooth vertical transition (144px)
 
     for (let x = minX; x <= maxX; x++) {
-      const surfaceY = this.worldManager.getSurfaceY(x);
+      // Wysokość terenu z generatora: kopanie/stawianie bloków nie może przesuwać granicy mroku,
+      // bo wtedy cała wykopana kolumna zostawała odsłonięta (jasny pas w czerni).
+      const surfaceY = this.worldManager.getTerrainSurfaceY(x);
       // Surface (block 0: grass) and Block 1 (first dirt block) remain daylight-visible.
       // The mega-smooth transition begins at the 2nd dirt block: surfaceY + 2
       const gradStartWorldY = (surfaceY + 2) * T;
@@ -80,7 +105,7 @@ export class DarknessSystem {
 
       // Check if any light source affects this column
       let colHasLight = false;
-      if (Math.abs(colCenterX - playerX) < playerRadius + T) {
+      if (playerRadius > 0 && Math.abs(colCenterX - playerX) < playerRadius + T) {
         colHasLight = true;
       }
       if (!colHasLight && this.extraLightPos && Math.abs(colCenterX - this.extraLightPos.x) < this.extraLightPos.radius + T) {
@@ -137,14 +162,16 @@ export class DarknessSystem {
 
           let darkness = ambientDarkness;
 
-          // 2. Player light aura
-          const pdx = colCenterX - playerX;
-          const pdy = worldY - playerY;
-          const pdistSq = pdx * pdx + pdy * pdy;
-          if (pdistSq < playerRadiusSq) {
-            const factor = 1.0 - Math.sqrt(pdistSq) / playerRadius;
-            const light = factor * factor; // Smooth quadratic falloff
-            darkness = Math.max(0, darkness - light * 0.92);
+          // 2. Light of a torch held in hand (nothing when the hand is empty)
+          if (playerRadius > 0) {
+            const pdx = colCenterX - playerX;
+            const pdy = worldY - playerY;
+            const pdistSq = pdx * pdx + pdy * pdy;
+            if (pdistSq < playerRadiusSq) {
+              const factor = 1.0 - Math.sqrt(pdistSq) / playerRadius;
+              const light = factor * factor; // Smooth quadratic falloff
+              darkness = Math.max(0, darkness - light * 1.05);
+            }
           }
 
           // 2b. Extra camera/intro ascending light aura
@@ -183,5 +210,6 @@ export class DarknessSystem {
 
   public destroy(): void {
     this.darknessGraphic.destroy();
+    this.nightOverlay.destroy();
   }
 }

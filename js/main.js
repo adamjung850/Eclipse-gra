@@ -50,6 +50,15 @@ export function createGame() {
     };
     return new Phaser.Game(config);
 }
+// Right mouse button is a game input (e.g. opening chests), so the native
+// browser/WebView context menu must never appear.
+window.addEventListener('contextmenu', (event) => {
+    event.preventDefault();
+}, { capture: true });
+// Keep the webview from starting a native image drag on the canvas.
+window.addEventListener('dragstart', (event) => {
+    event.preventDefault();
+});
 // Auto-boot on load
 window.addEventListener('DOMContentLoaded', () => {
     window.game = createGame();

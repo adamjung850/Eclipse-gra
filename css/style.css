@@ -1263,6 +1263,328 @@ canvas {
   color: #ffffff;
 }
 
+/* =========================================================
+   Profil zalogowanego gracza (nick, opis, tło, statystyki)
+   ========================================================= */
+.ac-profile-card {
+  position: relative;
+  width: min(540px, 94vw);
+  max-height: 86vh;
+  overflow-y: auto;
+  gap: 9px;
+  padding: 12px 14px 14px;
+}
+
+/* Pixelowy pasek akcentu na górnej krawędzi karty */
+.ac-profile-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #38bdf8 28%, #bae6fd 50%, #38bdf8 72%, transparent);
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.ac-profile-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ac-profile-tag {
+  font-size: 10px;
+  font-weight: bold;
+  letter-spacing: 2.4px;
+  text-transform: uppercase;
+  color: rgba(125, 211, 252, 0.8);
+}
+
+.ac-profile-tag::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 7px;
+  background: #38bdf8;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.9);
+  vertical-align: middle;
+}
+
+.ac-profile-close {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  padding: 0 0 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid #1e3a5f;
+  border-radius: 4px;
+  color: #e2e8f0;
+  font-family: inherit;
+  font-size: 22px;
+  line-height: 1;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.ac-profile-close:hover {
+  border-color: #f87171;
+  background: rgba(127, 29, 29, 0.8);
+  color: #ffffff;
+  box-shadow: 0 0 12px rgba(248, 113, 113, 0.4);
+}
+
+.ac-profile-banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 100px;
+  padding: 10px 12px;
+  border: 1px solid rgba(125, 211, 252, 0.42);
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: inset 0 0 34px rgba(2, 6, 14, 0.72), 0 0 0 1px rgba(56, 189, 248, 0.16);
+}
+
+/* Pixelowa siatka 0/1 nad gradientem tła */
+.ac-profile-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px 8px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.1) 0 1px, transparent 1px 8px);
+  opacity: 0.42;
+  pointer-events: none;
+}
+
+.ac-profile-banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(0deg, rgba(3, 7, 18, 0.88) 0%, rgba(3, 7, 18, 0.05) 74%),
+    radial-gradient(120% 90% at 88% 8%, rgba(224, 242, 254, 0.16), transparent 62%);
+  pointer-events: none;
+}
+
+.ac-profile-avatar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 68px;
+  height: 86px;
+  background: linear-gradient(180deg, rgba(8, 20, 36, 0.78), rgba(3, 7, 18, 0.5));
+  border: 1px solid rgba(125, 211, 252, 0.5);
+  border-radius: 6px;
+  box-shadow: 0 0 16px rgba(14, 165, 233, 0.32), inset 0 0 0 1px rgba(125, 211, 252, 0.18);
+}
+
+.ac-profile-avatar img {
+  width: 58px;
+  height: 76px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.ac-profile-id {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 2px;
+  min-width: 0;
+}
+
+.ac-profile-name {
+  font-size: 19px;
+  font-weight: bold;
+  letter-spacing: 1.4px;
+  color: #ffffff;
+  text-shadow: 0 2px 0 #03050a, 0 0 14px rgba(56, 189, 248, 0.6);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ac-profile-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 5px;
+}
+
+.ac-profile-chip {
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  padding: 2px 8px;
+  border: 1px solid rgba(125, 211, 252, 0.4);
+  border-radius: 999px;
+  background: rgba(3, 7, 18, 0.55);
+  color: #bae6fd;
+  white-space: nowrap;
+}
+
+.ac-profile-chip.dim {
+  border-color: rgba(148, 163, 184, 0.32);
+  color: rgba(226, 232, 240, 0.72);
+}
+
+.ac-profile-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.ac-profile-stat {
+  position: relative;
+  background: linear-gradient(180deg, rgba(12, 22, 40, 0.95) 0%, rgba(6, 11, 22, 0.95) 100%);
+  border: 1px solid #1e3a5f;
+  border-radius: 5px;
+  padding: 5px 6px 5px;
+  text-align: center;
+  overflow: hidden;
+}
+
+.ac-profile-stat::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background: rgba(125, 211, 252, 0.35);
+  pointer-events: none;
+}
+
+.ac-profile-stat span {
+  display: block;
+  font-size: 15px;
+  font-weight: bold;
+  color: #7dd3fc;
+  text-shadow: 0 0 10px rgba(56, 189, 248, 0.35);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ac-profile-stat small {
+  display: block;
+  margin-top: 2px;
+  font-size: 9px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.ac-profile-hint {
+  font-size: 9.5px;
+  letter-spacing: 0.4px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.ac-profile-card textarea.ac-input {
+  min-height: 42px;
+  resize: none;
+  line-height: 1.3;
+}
+
+.ac-profile-card .ac-field {
+  gap: 5px;
+}
+
+.ac-profile-card .ac-input {
+  padding: 8px 10px;
+  font-size: 13px;
+}
+
+.ac-profile-card .ac-msg {
+  min-height: 12px;
+}
+
+.ac-profile-themes {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.ac-theme {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  background: none;
+  border: 2px solid #1e3a5f;
+  border-radius: 5px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.ac-theme-swatch {
+  display: block;
+  width: 100%;
+  height: 24px;
+}
+
+.ac-theme-name {
+  display: block;
+  padding: 2px;
+  font-family: inherit;
+  font-size: 7.5px;
+  line-height: 1.1;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.ac-theme:hover {
+  border-color: #7dd3fc;
+}
+
+.ac-theme.active {
+  border-color: #38bdf8;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.45);
+}
+
+.ac-theme.active .ac-theme-name {
+  color: #ffffff;
+}
+
+.ac-profile-actions {
+  position: sticky;
+  bottom: -2px;
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+  padding: 7px 0 2px;
+  background: linear-gradient(180deg, rgba(5, 10, 20, 0) 0%, rgba(5, 10, 20, 0.94) 40%);
+}
+
+.ac-profile-actions .ac-submit {
+  flex: 1 1 auto;
+  padding: 10px 12px;
+  font-size: 12.5px;
+}
+
+.ac-profile-actions .ac-logout {
+  flex: 0 0 auto;
+  width: auto;
+  padding: 9px 11px;
+  font-size: 11px;
+}
+
+
 /* --- Wskaznik ladowania swiata (prawy dolny rog): sam obracajacy sie klejnot 0/1, bez ramki i napisu --- */
 .dl-loading {
   position: fixed;

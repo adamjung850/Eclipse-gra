@@ -6,6 +6,7 @@ const AUTOSAVE_ENABLED_KEY = 'delveria_autosave_enabled';
 const AUTOSAVE_INTERVAL_KEY = 'delveria_autosave_interval_sec';
 const SAVE_PREFIX = 'delveria_save_v1_';
 const WORLDS_INDEX_PREFIX = 'delveria_worlds_v1_';
+const PROFILE_PREFIX = 'delveria_profile_v1_';
 async function syncDatabaseToDisk() {
     try {
         const tauri = window.__TAURI__;
@@ -138,6 +139,68 @@ export function setCurrentUser(username) {
 }
 export function logoutAccount() {
     setCurrentUser(null);
+}
+function getProfileKey(username) {
+    return `${PROFILE_PREFIX}${normalizeUserKey(username)}`;
+}
+/** Profil konta (nick, opis, tło) — niezależny od loginu i hasła. */
+export function getProfile(username) {
+    const user = username || getCurrentUser();
+    const fallback = {
+        displayName: user || 'Wędrowiec',
+        bio: '',
+        bannerId: 'abyss',
+        updatedAt: 0,
+    };
+    if (!user)
+        return fallback;
+    try {
+        const raw = localStorage.getItem(getProfileKey(user));
+        if (!raw)
+            return fallback;
+        const parsed = JSON.parse(raw);
+        return {
+            displayName: typeof parsed.displayName === 'string' && parsed.displayName.trim()
+                ? parsed.displayName.trim()
+                : fallback.displayName,
+            bio: typeof parsed.bio === 'string' ? parsed.bio : '',
+            bannerId: typeof parsed.bannerId === 'string' ? parsed.bannerId : fallback.bannerId,
+            updatedAt: typeof parsed.updatedAt === 'number' ? parsed.updatedAt : 0,
+        };
+    }
+    catch {
+        return fallback;
+    }
+}
+export function saveProfile(username, patch) {
+    const next = {
+        ...getProfile(username),
+        ...patch,
+        updatedAt: Date.now(),
+    };
+    try {
+        localStorage.setItem(getProfileKey(username), JSON.stringify(next));
+        void syncDatabaseToDisk();
+    }
+    catch {
+        // Ignore storage errors
+    }
+    return next;
+}
+/** Zwraca komunikat błędu albo null, jeśli nick jest poprawny. */
+export function validateDisplayName(raw) {
+    const nick = raw.trim();
+    if (nick.length < 3)
+        return 'Nick musi mieć minimum 3 znaki.';
+    if (nick.length > 20)
+        return 'Nick może mieć maksymalnie 20 znaków.';
+    if (!/^[\p{L}0-9 _.-]+$/u.test(nick))
+        return 'Nick może zawierać tylko litery, cyfry, spację i _ . -';
+    return null;
+}
+export function getAccountCreatedAt(username) {
+    const record = readAccountsMap()[normalizeUserKey(username)];
+    return record ? record.createdAt : null;
 }
 export async function registerAccount(usernameRaw, password) {
     const username = usernameRaw.trim();
@@ -423,6 +486,9 @@ export function saveGameProgress(gameScene) {
                 maxMana: p.maxMana,
                 selectedSlot: p.selectedSlot ?? 0,
                 inventory: (p.inventory || []).map((slot) => slot && slot.item ? { itemId: slot.item.id, count: slot.count } : { itemId: '', count: 0 }),
+                equipment: Object.fromEntries(Object.entries(p.equipment || {})
+                    .filter(([, slot]) => slot && slot.item)
+                    .map(([key, slot]) => [key, { itemId: slot.item.id, count: 1 }])),
             },
             world: {
                 width: wm.width,

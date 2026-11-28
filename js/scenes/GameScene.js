@@ -190,6 +190,18 @@ export class GameScene extends Phaser.Scene {
                     count: s ? s.count || 0 : 0,
                 }));
             }
+            // Założone przedmioty (zbroja, akcesoria, druga ręka) — bez tego przedmiot z drugiej ręki ginął po wczytaniu
+            if (savedState.player.equipment) {
+                for (const [slotKey, data] of Object.entries(savedState.player.equipment)) {
+                    const target = this.player.equipment[slotKey];
+                    const item = data && data.itemId ? ITEM_REGISTRY[data.itemId] : null;
+                    if (target && item) {
+                        target.item = item;
+                        target.count = 1;
+                    }
+                }
+                this.player.recalculateStats();
+            }
         }
         else {
             // Tymczasowe przedmioty deweloperskie do przetestowania Totemu Vormaka
@@ -450,6 +462,7 @@ export class GameScene extends Phaser.Scene {
         // 1.1 Update World (Sapling growth, falling trees)
         this.worldManager.update(delta);
         // 1.2 Subterranean Darkness & Fog-of-War Lighting
+        this.darknessSystem.nightFactor = this.dayNightSystem.getNightFactor();
         this.darknessSystem.update();
         // 2. Input & Player update (zablokowane podczas wyjazdu kamery z podziemi)
         if (!this.isIntroCameraMoving) {

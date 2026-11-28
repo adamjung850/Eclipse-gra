@@ -399,6 +399,18 @@ export class DayNightSystem {
     }
   }
 
+  /**
+   * 0 = pełny dzień, 1 = głęboka noc. Płynnie rośnie przy zachodzie (0.46–0.56)
+   * i opada przy wschodzie (0.94–1.0) — służy do nocnego przyciemnienia świata.
+   */
+  public getNightFactor(): number {
+    const progress = this.getCycleProgress();
+    if (progress < 0.46) return 0;
+    if (progress < 0.56) return (progress - 0.46) / 0.10;
+    if (progress < 0.94) return 1;
+    return Math.max(0, (1 - progress) / 0.06);
+  }
+
   public isNight(): boolean {
     const progress = this.cycleTimeMs / DayNightSystem.TOTAL_CYCLE_MS;
     return progress >= 0.5;

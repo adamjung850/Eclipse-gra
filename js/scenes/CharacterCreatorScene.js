@@ -24,7 +24,6 @@ export class CharacterCreatorScene extends Phaser.Scene {
     bgGraphics;
     caveBgImage;
     binaryLogoImage;
-    titleLogoImage;
     stars = [];
     motes = [];
     uiRoot = null;
@@ -104,10 +103,6 @@ export class CharacterCreatorScene extends Phaser.Scene {
                 ease: 'Sine.easeInOut'
             });
         }
-        if (this.textures.exists('__delveria_epic_title_v5__')) {
-            this.titleLogoImage = this.add.image(0, 0, '__delveria_epic_title_v5__');
-            this.titleLogoImage.setDepth(4);
-        }
         // 3. Pedestal & Halo under character
         this.pedestalGraphics = this.add.graphics();
         this.pedestalGraphics.setDepth(5);
@@ -182,13 +177,12 @@ export class CharacterCreatorScene extends Phaser.Scene {
             this.uiRoot.style.transition = 'opacity 0.32s ease';
         }
         const logo = this.binaryLogoImage;
-        const title = this.titleLogoImage;
         const pedestal = this.pedestalGraphics;
         const sprite = this.previewSprite;
         // Pulsowanie logo przejmuje animacja wejścia i wraca po jej zakończeniu
         if (logo)
             this.tweens.killTweensOf(logo);
-        [logo, title, pedestal, sprite].forEach((obj) => obj?.setAlpha(0));
+        [logo, pedestal, sprite].forEach((obj) => obj?.setAlpha(0));
         this.tweens.add({
             targets: cam,
             scrollY: 0,
@@ -230,8 +224,6 @@ export class CharacterCreatorScene extends Phaser.Scene {
         this.tweens.add({ targets: this.bgGraphics, alpha: 1, duration: 460, delay: 690, ease: 'Sine.easeInOut' });
         if (logo)
             this.tweens.add({ targets: logo, alpha: 0.55, duration: 620, delay: 220, ease: 'Sine.easeOut' });
-        if (title)
-            this.tweens.add({ targets: title, alpha: 1, duration: 620, delay: 220, ease: 'Sine.easeOut' });
         if (pedestal)
             this.tweens.add({ targets: pedestal, alpha: 1, duration: 620, delay: 320, ease: 'Sine.easeOut' });
         if (sprite)
@@ -320,14 +312,6 @@ export class CharacterCreatorScene extends Phaser.Scene {
             if (tex && tex.width > 0) {
                 const targetH = Math.min(340, H * 0.5);
                 this.binaryLogoImage.setScale(targetH / tex.height);
-            }
-        }
-        if (this.titleLogoImage) {
-            this.titleLogoImage.setPosition(x, Math.max(58, y - 210));
-            const tex = this.titleLogoImage.texture.getSourceImage();
-            if (tex && tex.width > 0) {
-                const maxW = Math.min(360, (W - 460) * 0.85);
-                this.titleLogoImage.setScale(Math.max(0.35, maxW / tex.width));
             }
         }
         this.pedestalGraphics.clear();
@@ -885,7 +869,6 @@ export class CharacterCreatorScene extends Phaser.Scene {
             this.previewSprite,
             this.pedestalGraphics,
             this.binaryLogoImage,
-            this.titleLogoImage,
         ].filter(Boolean);
         this.tweens.add({ targets: decor, alpha: 0, duration: 520, ease: 'Sine.easeInOut' });
         // 2. Nad kreatorem pojawiają się podziemia świata — tam kamera pojedzie dalej

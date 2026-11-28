@@ -1,11 +1,16 @@
 ﻿import {
   createNewWorldMeta,
   deleteWorldForUser,
+  getAccountCreatedAt,
   getCurrentUser,
+  getProfile,
+  getSaveMetaForCurrentUser,
   listWorldsForUser,
   loginAccount,
   logoutAccount,
   registerAccount,
+  saveProfile,
+  validateDisplayName,
   WorldSaveSummary,
 } from '../systems/AccountSystem.js';
 import { CharacterRenderer } from '../textures/CharacterRenderer.js';
@@ -58,6 +63,15 @@ export class MainMenuScene extends Phaser.Scene {
   private static readonly LIVE_CRYSTAL_TEX = '__delveria_menu_live_01_crystal_lg__';
   private static readonly LIVE_COLS = 64;
   private static readonly LIVE_ROWS = 64;
+
+  /** Gotowe tła profilu (nazwa + gradient) do wyboru w panelu konta. */
+  private static readonly PROFILE_BANNERS: { id: string; name: string; gradient: string }[] = [
+    { id: 'abyss', name: 'Otchłań', gradient: 'linear-gradient(135deg, #042f4b 0%, #0e7490 48%, #7dd3fc 100%)' },
+    { id: 'ember', name: 'Kuźnia', gradient: 'linear-gradient(135deg, #2a0b0b 0%, #9a3412 48%, #fbbf24 100%)' },
+    { id: 'frost', name: 'Szczyt', gradient: 'linear-gradient(135deg, #0f172a 0%, #1d4ed8 48%, #e0f2fe 100%)' },
+    { id: 'grove', name: 'Bór', gradient: 'linear-gradient(135deg, #052e16 0%, #15803d 48%, #bef264 100%)' },
+    { id: 'void', name: 'Pustka', gradient: 'linear-gradient(135deg, #1e1b4b 0%, #6d28d9 48%, #f0abfc 100%)' },
+  ];
   private static readonly LIVE_CELL = 6;
   private static readonly LIVE_SIZE = MainMenuScene.LIVE_COLS * MainMenuScene.LIVE_CELL;
   private static readonly T = 24;
@@ -218,7 +232,7 @@ export class MainMenuScene extends Phaser.Scene {
     this.rebuildAccountTopButton();
 
     const activeUser = getCurrentUser();
-    const verLabel = activeUser ? `DELVERIA • v1.0  |  Konto: ${activeUser}` : 'DELVERIA • v1.0';
+    const verLabel = activeUser ? `DELVERIA • v1.0  |  Konto: ${getProfile(activeUser).displayName}` : 'DELVERIA • v1.0';
     this.versionText = this.add.text(16, H - 14, verLabel, {
       fontFamily: 'Consolas, "Courier New", monospace',
       fontSize: '12px',
@@ -700,7 +714,8 @@ export class MainMenuScene extends Phaser.Scene {
       cont.add(avatarImg);
     }
 
-    const lbl = this.add.text(0, 60, user ? user : 'KONTO', {
+    const profileName = user ? getProfile(user).displayName : 'KONTO';
+    const lbl = this.add.text(0, 60, profileName, {
       fontFamily: 'Consolas, monospace',
       fontSize: '15px',
       color: user ? '#7dd3fc' : '#fde047',
@@ -722,7 +737,9 @@ export class MainMenuScene extends Phaser.Scene {
     this.accountCircle = cont;
 
     if (this.versionText) {
-      this.versionText.setText(user ? `DELVERIA • v1.0  |  Konto: ${user}` : 'DELVERIA • v1.0');
+      this.versionText.setText(user
+        ? `DELVERIA • v1.0  |  Konto: ${getProfile(user).displayName}`
+        : 'DELVERIA • v1.0');
     }
   }
 
@@ -790,6 +807,265 @@ export class MainMenuScene extends Phaser.Scene {
     this.closeAccountModal();
     this.setMenuButtonsInteractive(false);
 
+    const activeUser = getCurrentUser();
+    if (activeUser) this.buildProfileModal(activeUser);
+    else this.buildLoginModal();
+  }
+
+  /**
+   * Panel zalogowanego gracza: karta profilu z nickiem (login się nie zmienia),
+   * opisem, wyborem tła, statystykami i wylogowaniem.
+   */
+  private buildProfileModal(user: string): void {
+    const profile = getProfile(user);
+    const cfg = loadSavedCharacterConfig();
+    const worlds = listWorldsForUser(user);
+    const lastSave = getSaveMetaForCurrentUser();
+    const createdAt = getAccountCreatedAt(user);
+
+    const root = document.createElement('div');
+    root.className = 'ac-root';
+    root.style.background = 'rgba(2, 6, 14, 0.68)';
+    root.style.pointerEvents = 'auto';
+    root.addEventListener('pointerdown', (e) => e.stopPropagation());
+    root.addEventListener('mousedown', (e) => e.stopPropagation());
+
+    const card = document.createElement('div');
+    card.className = 'ac-card ac-profile-card';
+    card.addEventListener('click', (e) => e.stopPropagation());
+    card.innerHTML = `
+      <div class="cc-corner tl"></div>
+      <div class="cc-corner tr"></div>
+      <div class="cc-corner bl"></div>
+      <div class="cc-corner br"></div>
+    `;
+
+    // --- Pasek nagłówka z widocznym zamknięciem ---
+    const topbar = document.createElement('div');
+    topbar.className = 'ac-profile-topbar';
+    const tag = document.createElement('div');
+    tag.className = 'ac-profile-tag';
+    tag.textContent = 'Karta Odkrywcy';
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'ac-profile-close';
+    closeBtn.setAttribute('aria-label', 'Zamknij profil');
+    closeBtn.textContent = '×';
+    closeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.closeAccountModal();
+    });
+    topbar.append(tag, closeBtn);
+    card.appendChild(topbar);
+
+    // --- Karta profilu (baner + awatar + nick) ---
+    const banner = document.createElement('div');
+    banner.className = 'ac-profile-banner';
+
+    const avatarBox = document.createElement('div');
+    avatarBox.className = 'ac-profile-avatar';
+    const avatarImg = document.createElement('img');
+    avatarImg.alt = 'Postać';
+    try {
+      avatarImg.src = CharacterRenderer.renderPreview(cfg, 3).toDataURL('image/png');
+    } catch {
+      // Podgląd postaci jest opcjonalny
+    }
+    avatarBox.appendChild(avatarImg);
+
+    const idBox = document.createElement('div');
+    idBox.className = 'ac-profile-id';
+    const nameEl = document.createElement('div');
+    nameEl.className = 'ac-profile-name';
+    nameEl.textContent = profile.displayName;
+    const chips = document.createElement('div');
+    chips.className = 'ac-profile-chips';
+    const loginChip = document.createElement('span');
+    loginChip.className = 'ac-profile-chip';
+    loginChip.textContent = `@${user}`;
+    const sinceChip = document.createElement('span');
+    sinceChip.className = 'ac-profile-chip dim';
+    sinceChip.textContent = createdAt
+      ? `od ${new Date(createdAt).toLocaleDateString('pl-PL')}`
+      : 'nowy odkrywca';
+    chips.append(loginChip, sinceChip);
+    idBox.append(nameEl, chips);
+    banner.append(avatarBox, idBox);
+    card.appendChild(banner);
+
+    const swatchButtons: HTMLButtonElement[] = [];
+    const applyBanner = (id: string) => {
+      const theme = MainMenuScene.PROFILE_BANNERS.find((t) => t.id === id)
+        || MainMenuScene.PROFILE_BANNERS[0];
+      banner.style.background = theme.gradient;
+      swatchButtons.forEach((btn) => btn.classList.toggle('active', btn.dataset.banner === theme.id));
+    };
+
+    // --- Statystyki ---
+    const stats = document.createElement('div');
+    stats.className = 'ac-profile-stats';
+    const makeStat = (value: string, label: string): HTMLDivElement => {
+      const box = document.createElement('div');
+      box.className = 'ac-profile-stat';
+      const val = document.createElement('span');
+      val.textContent = value;
+      const lbl = document.createElement('small');
+      lbl.textContent = label;
+      box.append(val, lbl);
+      return box;
+    };
+    stats.append(
+      makeStat(String(worlds.length), 'Światy'),
+      makeStat(lastSave ? new Date(lastSave.savedAt).toLocaleDateString('pl-PL') : '—', 'Ostatni zapis'),
+      makeStat(cfg.name || profile.displayName, 'Postać')
+    );
+    card.appendChild(stats);
+
+    // --- Nick ---
+    const nickField = document.createElement('div');
+    nickField.className = 'ac-field';
+    const nickLbl = document.createElement('label');
+    nickLbl.className = 'ac-label';
+    nickLbl.textContent = 'Nick';
+    const nickInput = document.createElement('input');
+    nickInput.type = 'text';
+    nickInput.className = 'ac-input';
+    nickInput.maxLength = 20;
+    nickInput.value = profile.displayName;
+    nickInput.spellcheck = false;
+    nickInput.placeholder = 'Twój nick w grze...';
+    const nickHint = document.createElement('div');
+    nickHint.className = 'ac-profile-hint';
+    nickHint.textContent = `Login konta (@${user}) zostaje bez zmian — zmienia się tylko nick widoczny w grze.`;
+    nickField.append(nickLbl, nickInput, nickHint);
+    card.appendChild(nickField);
+
+    // --- Opis ---
+    const bioField = document.createElement('div');
+    bioField.className = 'ac-field';
+    const bioLbl = document.createElement('label');
+    bioLbl.className = 'ac-label';
+    bioLbl.textContent = 'O sobie';
+    const bioInput = document.createElement('textarea');
+    bioInput.className = 'ac-input';
+    bioInput.maxLength = 120;
+    bioInput.rows = 2;
+    bioInput.value = profile.bio;
+    bioInput.placeholder = 'Krótkie motto odkrywcy...';
+    const bioHint = document.createElement('div');
+    bioHint.className = 'ac-profile-hint';
+    const syncBioHint = () => {
+      bioHint.textContent = `${bioInput.value.length}/120 znaków`;
+    };
+    bioInput.addEventListener('input', syncBioHint);
+    syncBioHint();
+    bioField.append(bioLbl, bioInput, bioHint);
+    card.appendChild(bioField);
+
+    // --- Tło profilu ---
+    const themeField = document.createElement('div');
+    themeField.className = 'ac-field';
+    const themeLbl = document.createElement('label');
+    themeLbl.className = 'ac-label';
+    themeLbl.textContent = 'Tło profilu';
+    const themeGrid = document.createElement('div');
+    themeGrid.className = 'ac-profile-themes';
+    let selectedBanner = profile.bannerId;
+    for (const theme of MainMenuScene.PROFILE_BANNERS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ac-theme';
+      btn.dataset.banner = theme.id;
+      const swatch = document.createElement('span');
+      swatch.className = 'ac-theme-swatch';
+      swatch.style.background = theme.gradient;
+      const swatchName = document.createElement('span');
+      swatchName.className = 'ac-theme-name';
+      swatchName.textContent = theme.name;
+      btn.append(swatch, swatchName);
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        selectedBanner = theme.id;
+        applyBanner(theme.id);
+      });
+      swatchButtons.push(btn);
+      themeGrid.appendChild(btn);
+    }
+    themeField.append(themeLbl, themeGrid);
+    card.appendChild(themeField);
+    applyBanner(profile.bannerId);
+
+    const msgEl = document.createElement('div');
+    msgEl.className = 'ac-msg';
+    card.appendChild(msgEl);
+
+    const actions = document.createElement('div');
+    actions.className = 'ac-profile-actions';
+
+    const saveBtn = document.createElement('button');
+    saveBtn.type = 'button';
+    saveBtn.className = 'ac-submit';
+    saveBtn.textContent = 'ZAPISZ PROFIL →';
+
+    const logoutBtn = document.createElement('button');
+    logoutBtn.type = 'button';
+    logoutBtn.className = 'ac-logout';
+    logoutBtn.textContent = 'Wyloguj się';
+    logoutBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      logoutAccount();
+      this.rebuildAccountTopButton();
+      this.rebuildMenuButtons();
+      this.closeAccountModal();
+    });
+
+    const handleSaveProfile = () => {
+      const error = validateDisplayName(nickInput.value);
+      if (error) {
+        msgEl.classList.remove('ok');
+        msgEl.textContent = error;
+        nickInput.focus();
+        return;
+      }
+      const saved = saveProfile(user, {
+        displayName: nickInput.value.trim(),
+        bio: bioInput.value.trim(),
+        bannerId: selectedBanner,
+      });
+      nickInput.value = saved.displayName;
+      nameEl.textContent = saved.displayName;
+      msgEl.classList.add('ok');
+      msgEl.textContent = 'Profil zapisany ✓';
+      this.rebuildAccountTopButton();
+      this.rebuildMenuButtons();
+    };
+
+    saveBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      handleSaveProfile();
+    });
+    nickInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        e.stopPropagation();
+        handleSaveProfile();
+      }
+    });
+
+    actions.append(saveBtn, logoutBtn);
+    card.appendChild(actions);
+
+    // Zamykanie tylko przyciskiem × (klik poza kartą nie zamyka, żeby nie przerywać pisania)
+    root.addEventListener('click', (e) => e.stopPropagation());
+
+    root.appendChild(card);
+    document.body.appendChild(root);
+    this.accountDomRoot = root;
+
+    setTimeout(() => nickInput.focus(), 60);
+  }
+
+  private buildLoginModal(): void {
     const root = document.createElement('div');
     root.className = 'ac-root';
     root.style.background = 'rgba(2, 6, 14, 0.62)';
@@ -810,7 +1086,7 @@ export class MainMenuScene extends Phaser.Scene {
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.className = 'ac-close';
-    closeBtn.textContent = '✕';
+    closeBtn.textContent = '×';
     closeBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       this.closeAccountModal();
@@ -1144,7 +1420,7 @@ export class MainMenuScene extends Phaser.Scene {
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.className = 'ac-close';
-    closeBtn.textContent = '✕';
+    closeBtn.textContent = '×';
     closeBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       this.closeWorldModal();
@@ -1248,7 +1524,7 @@ export class MainMenuScene extends Phaser.Scene {
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.className = 'ac-close';
-    closeBtn.textContent = '✕';
+    closeBtn.textContent = '×';
     closeBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       this.closeWorldModal();
@@ -1368,7 +1644,7 @@ export class MainMenuScene extends Phaser.Scene {
           delBtn.type = 'button';
           delBtn.className = 'ac-world-del';
           delBtn.title = 'Usuń świat';
-          delBtn.textContent = '✕';
+          delBtn.textContent = '×';
           delBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             if (user) {

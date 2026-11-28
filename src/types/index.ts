@@ -94,7 +94,8 @@ export enum EquipSlotType {
   RING_1 = 'ring1',
   RING_2 = 'ring2',
   AMULET = 'amulet',
-  CAPE = 'cape'
+  CAPE = 'cape',
+  OFFHAND = 'offhand'
 }
 
 export enum CraftingStation {
@@ -183,7 +184,7 @@ export const GAME_CONSTANTS = {
   CAVERN_DEPTH: 105,
   CRYSTAL_DEPTH: 145,
   NETHER_DEPTH: 190,
-  VOID_DEPTH: 222,
+  VOID_DEPTH: 226,
   BEDROCK_DEPTH: 234,
   GRAVITY: 980,
   PLAYER_SPEED: 210,

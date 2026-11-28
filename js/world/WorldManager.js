@@ -301,6 +301,14 @@ export class WorldManager {
             return cached;
         return WorldGenerator.getSurfaceHeightAt(tileX, this.worldSeed);
     }
+    /**
+     * Wysokość terenu wprost z generatora — stabilna, niezależna od kopania i stawiania bloków.
+     * Używana przez system ciemności: gradient mroku nie może podążać za wyrobiskiem gracza,
+     * bo wtedy cała wykopana kolumna zostawała bez cienia (widoczny pas w czerni).
+     */
+    getTerrainSurfaceY(tileX) {
+        return WorldGenerator.getSurfaceHeightAt(tileX, this.worldSeed);
+    }
     recomputeSurfaceY(x) {
         const cIdx = this.getChunkIndex(x);
         const chunk = this.chunks.get(cIdx);

@@ -29,7 +29,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         [EquipSlotType.RING_1]: { item: null, count: 0 },
         [EquipSlotType.RING_2]: { item: null, count: 0 },
         [EquipSlotType.AMULET]: { item: null, count: 0 },
-        [EquipSlotType.CAPE]: { item: null, count: 0 }
+        [EquipSlotType.CAPE]: { item: null, count: 0 },
+        [EquipSlotType.OFFHAND]: { item: null, count: 0 }
     };
     // Movement & Jump State
     isGrounded = false;
@@ -42,8 +43,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     spawnY = 0;
     // Arm & Tool Visual
     toolSprite;
+    // Przedmiot w drugiej ręce (trzymany stale, bez zamachu)
+    offhandSprite;
     isSwinging = false;
     swingProgress = 0;
+    // Cios pustą ręką — animujemy własną rękę postaci (klatki player_punch_*), bez osobnej ikony
+    isPunching = false;
+    punchProgress = 0;
     constructor(scene, x, y) {
         super(scene, x, y, 'player_idle');
         this.spawnX = x;
@@ -76,6 +82,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.toolSprite.setOrigin(0.2, 0.8);
         this.toolSprite.setDepth(22);
         this.toolSprite.setVisible(false);
+        this.offhandSprite = this.scene.add.sprite(this.x, this.y, 'icon_pickaxe');
+        this.offhandSprite.setOrigin(0.2, 0.8);
+        // Za plecami postaci (niżej niż sprite gracza, wyżej niż kafle)
+        this.offhandSprite.setDepth(19);
+        this.offhandSprite.setVisible(false);
+    }
+    getOffhandItem() {
+        return this.equipment[EquipSlotType.OFFHAND]?.item ?? null;
     }
     initAnimations() {
         if (!this.scene.anims.exists('player_walk')) {
@@ -280,9 +294,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         if (item) {
             this.toolSprite.setTexture(item.iconTexture);
             this.toolSprite.setVisible(true);
+            this.isPunching = false;
         }
         else {
+            // Pusta ręka: zamach własnej ręki postaci, tej samej co na sprite'cie
             this.toolSprite.setVisible(false);
+            this.isPunching = true;
+            this.punchProgress = 0;
         }
     }
     updatePlayer(delta, moveLeft, moveRight, jumpPressed, jumpHeld) {
@@ -361,7 +379,12 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         if (!jumpHeld && body.velocity.y < -100) {
             body.setVelocityY(body.velocity.y * 0.75);
         }
-        if (!this.isGrounded) {
+        if (this.isPunching) {
+            // Cios pustą ręką: własna klatka postaci (zamach -> wyprowadzenie)
+            this.stop();
+            this.setTexture(this.punchProgress < 0.35 ? 'player_punch_0' : 'player_punch_1');
+        }
+        else if (!this.isGrounded) {
             this.setTexture('player_jump');
         }
         else if (moveLeft || moveRight) {
@@ -385,6 +408,20 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
             this.clearTint();
         }
         this.updateToolVisual(delta);
+        this.updateOffhandVisual();
+    }
+    /** Przedmiot z drugiej ręki — stale widoczny przy postaci, po przeciwnej stronie niż narzędzie. */
+    updateOffhandVisual() {
+        const item = this.getOffhandItem();
+        if (!item) {
+            this.offhandSprite.setVisible(false);
+            return;
+        }
+        const offX = this.isFacingLeft ? 6 : -6;
+        this.offhandSprite.setTexture(item.iconTexture);
+        this.offhandSprite.setPosition(this.x + offX, this.y + 2);
+        this.offhandSprite.setFlipX(!this.isFacingLeft);
+        this.offhandSprite.setVisible(true);
     }
     takeDamage(amount, knockbackX = 0, knockbackY = -180) {
         if (this.invulnerabilityTimer > 0) {
@@ -429,6 +466,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         return leveledUp;
     }
     updateToolVisual(delta) {
+        if (this.isPunching) {
+            this.punchProgress += delta * 0.007;
+            if (this.punchProgress >= 1) {
+                this.isPunching = false;
+                this.punchProgress = 0;
+            }
+        }
         if (!this.toolSprite.visible)
             return;
         const handOffsetX = this.isFacingLeft ? -6 : 6;
@@ -452,6 +496,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     destroy(fromScene) {
         if (this.toolSprite) {
             this.toolSprite.destroy();
+        }
+        if (this.offhandSprite) {
+            this.offhandSprite.destroy();
         }
         super.destroy(fromScene);
     }

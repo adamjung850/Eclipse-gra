@@ -753,7 +753,7 @@ export class WorldGenerator {
         // Obsidian (Nether & Bedrock interface)
         seedOrganicVein(BlockId.OBSIDIAN, 20, 195, 230, 4, 7);
         // Void Crystal (The Void)
-        seedOrganicVein(BlockId.VOID_CRYSTAL, 18, 222, 233, 2, 5);
+        seedOrganicVein(BlockId.VOID_CRYSTAL, 18, GAME_CONSTANTS.VOID_DEPTH, GAME_CONSTANTS.BEDROCK_DEPTH - 1, 2, 5);
     }
     /**
      * Spawns Secret Structures (Underground Miner Cabins, Shrines, Ruined Forges)
@@ -891,10 +891,10 @@ export class WorldGenerator {
             grid[forgeX + 2][forgeY + rh - 2] = BlockId.CHEST;
             grid[forgeX + 5][forgeY + rh - 2] = BlockId.FURNACE;
         }
-        // 7. Void Monolith (The Void: y = 226)
+        // 7. Void Monolith (The Void — tuż pod progiem VOID_DEPTH)
         {
             const voidX = Math.floor(150 + Math.random() * 200);
-            const voidY = 226;
+            const voidY = GAME_CONSTANTS.VOID_DEPTH + 2;
             const rw = 7, rh = 5;
             for (let x = voidX; x < voidX + rw; x++) {
                 for (let y = voidY; y < voidY + rh; y++) {

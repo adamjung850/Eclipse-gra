@@ -150,26 +150,29 @@ export class BiomeSystem {
     }
     /**
      * Deterministic surface biome lookup for infinite horizontal worlds.
-     * Region width is 112 tiles (~3.5 chunks); region 0 (around spawn x=0..111) is always GREENLANDS.
+     * Region width is 120 tiles (~3.75 chunks); region 0 (around spawn) is always GREENLANDS.
+     * Weighted pool: Greenlands is the easiest biome to find (~50% of regions),
+     * while Desert / Frozen Peaks / Dark Forest stay noticeably rarer.
      */
     static getSurfaceBiomeForInfiniteX(tileX, worldSeed = this.currentSeed) {
-        const regionSize = 112;
+        const regionSize = 120;
         const regionIdx = Math.floor(tileX / regionSize);
         const localX = ((tileX % regionSize) + regionSize) % regionSize;
+        // Greenlands występuje 3x częściej niż każdy z pozostałych biomów (50% vs ~16.7%).
+        const pool = [
+            BiomeId.GREENLANDS,
+            BiomeId.GREENLANDS,
+            BiomeId.GREENLANDS,
+            BiomeId.DESERT,
+            BiomeId.FROZEN_PEAKS,
+            BiomeId.DARK_FOREST,
+        ];
+        // Czysty losowo-ważony wybór: Greenlands 50%, Desert/Frozen/Dark po ~16.7%.
+        // Dwa regiony tego samego biomu obok siebie po prostu się łączą (brak ozdobnej granicy).
         const pickBiomeId = (rIdx) => {
             if (rIdx === 0)
                 return BiomeId.GREENLANDS;
-            const pool = [BiomeId.GREENLANDS, BiomeId.DESERT, BiomeId.FROZEN_PEAKS, BiomeId.DARK_FOREST];
-            const h = this.hashInt(worldSeed ^ Math.imul(rIdx, 374761393));
-            const idx = h % pool.length;
-            // Avoid identical adjacent biome if possible
-            const prevIdx = rIdx > 0
-                ? (rIdx - 1 === 0 ? 0 : this.hashInt(worldSeed ^ Math.imul(rIdx - 1, 374761393)) % pool.length)
-                : (rIdx + 1 === 0 ? 0 : this.hashInt(worldSeed ^ Math.imul(rIdx + 1, 374761393)) % pool.length);
-            if (idx === prevIdx) {
-                return pool[(idx + 1) % pool.length];
-            }
-            return pool[idx];
+            return pool[this.hashInt(worldSeed ^ Math.imul(rIdx, 374761393)) % pool.length];
         };
         const curId = pickBiomeId(regionIdx);
         const curBiome = BIOME_CONFIGS[curId] || BIOME_CONFIGS[BiomeId.GREENLANDS];

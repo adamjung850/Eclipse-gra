@@ -33,7 +33,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     [EquipSlotType.RING_1]: { item: null, count: 0 },
     [EquipSlotType.RING_2]: { item: null, count: 0 },
     [EquipSlotType.AMULET]: { item: null, count: 0 },
-    [EquipSlotType.CAPE]: { item: null, count: 0 }
+    [EquipSlotType.CAPE]: { item: null, count: 0 },
+    [EquipSlotType.OFFHAND]: { item: null, count: 0 }
   };
 
   // Movement & Jump State
@@ -49,8 +50,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   // Arm & Tool Visual
   public toolSprite!: Phaser.GameObjects.Sprite;
+  // Przedmiot w drugiej ręce (trzymany stale, bez zamachu)
+  public offhandSprite!: Phaser.GameObjects.Sprite;
   public isSwinging: boolean = false;
   private swingProgress: number = 0;
+  // Cios pustą ręką — animujemy własną rękę postaci (klatki player_punch_*), bez osobnej ikony
+  private isPunching: boolean = false;
+  private punchProgress: number = 0;
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, 'player_idle');
@@ -89,6 +95,16 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.toolSprite.setOrigin(0.2, 0.8);
     this.toolSprite.setDepth(22);
     this.toolSprite.setVisible(false);
+
+    this.offhandSprite = this.scene.add.sprite(this.x, this.y, 'icon_pickaxe');
+    this.offhandSprite.setOrigin(0.2, 0.8);
+    // Za plecami postaci (niżej niż sprite gracza, wyżej niż kafle)
+    this.offhandSprite.setDepth(19);
+    this.offhandSprite.setVisible(false);
+  }
+
+  public getOffhandItem(): ItemData | null {
+    return this.equipment[EquipSlotType.OFFHAND]?.item ?? null;
   }
 
   private initAnimations(): void {
@@ -314,8 +330,12 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (item) {
       this.toolSprite.setTexture(item.iconTexture);
       this.toolSprite.setVisible(true);
+      this.isPunching = false;
     } else {
+      // Pusta ręka: zamach własnej ręki postaci, tej samej co na sprite'cie
       this.toolSprite.setVisible(false);
+      this.isPunching = true;
+      this.punchProgress = 0;
     }
   }
 
@@ -401,7 +421,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       body.setVelocityY(body.velocity.y * 0.75);
     }
 
-    if (!this.isGrounded) {
+    if (this.isPunching) {
+      // Cios pustą ręką: własna klatka postaci (zamach -> wyprowadzenie)
+      this.stop();
+      this.setTexture(this.punchProgress < 0.35 ? 'player_punch_0' : 'player_punch_1');
+    } else if (!this.isGrounded) {
       this.setTexture('player_jump');
     } else if (moveLeft || moveRight) {
       if (this.anims.currentAnim?.key !== 'player_walk' || !this.anims.isPlaying) {
@@ -424,6 +448,21 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     }
 
     this.updateToolVisual(delta);
+    this.updateOffhandVisual();
+  }
+
+  /** Przedmiot z drugiej ręki — stale widoczny przy postaci, po przeciwnej stronie niż narzędzie. */
+  private updateOffhandVisual(): void {
+    const item = this.getOffhandItem();
+    if (!item) {
+      this.offhandSprite.setVisible(false);
+      return;
+    }
+    const offX = this.isFacingLeft ? 6 : -6;
+    this.offhandSprite.setTexture(item.iconTexture);
+    this.offhandSprite.setPosition(this.x + offX, this.y + 2);
+    this.offhandSprite.setFlipX(!this.isFacingLeft);
+    this.offhandSprite.setVisible(true);
   }
 
   public takeDamage(
@@ -480,6 +519,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   private updateToolVisual(delta: number): void {
+    if (this.isPunching) {
+      this.punchProgress += delta * 0.007;
+      if (this.punchProgress >= 1) {
+        this.isPunching = false;
+        this.punchProgress = 0;
+      }
+    }
+
     if (!this.toolSprite.visible) return;
 
     const handOffsetX = this.isFacingLeft ? -6 : 6;
@@ -505,6 +552,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   public destroy(fromScene?: boolean): void {
     if (this.toolSprite) {
       this.toolSprite.destroy();
+    }
+    if (this.offhandSprite) {
+      this.offhandSprite.destroy();
     }
     super.destroy(fromScene);
   }
