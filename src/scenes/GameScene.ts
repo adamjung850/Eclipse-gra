@@ -506,6 +506,14 @@ export class GameScene extends Phaser.Scene {
     this.droppedItems.add(dropped);
   }
 
+  /** Wyrzuca przedmiot z ekwipunku do świata (np. PPM w plecaku). */
+  public dropItemNearPlayer(itemId: string, count: number): void {
+    if (!itemId || count <= 0) return;
+    const dropOffset = this.player.isFacingLeft ? -20 : 20;
+    const dropped = new DroppedItem(this, this.player.x + dropOffset, this.player.y - 8, itemId, count);
+    this.droppedItems.add(dropped);
+  }
+
   private handlePlayerDropItem(): void {
     const item = this.player.getSelectedItem();
     if (!item) return;

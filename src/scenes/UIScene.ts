@@ -188,15 +188,15 @@ export class UIScene extends Phaser.Scene {
       }
     });
 
-    // Drop holding item if clicked in world background while inventory is open
+    // PPM poza panelami wyrzuca trzymany przedmiot. LPM nigdy nie wyrzuca — tylko przenosi.
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      if (this.isInventoryOpen && this.cursorSlot.item) {
-        const panelW = 1040;
-        const leftX = Math.max(20, Math.floor((this.scale.width - panelW) / 2));
-        const topY = Math.max(92, Math.floor((this.scale.height - 560) / 2));
-        if (pointer.x < leftX || pointer.x > leftX + panelW || pointer.y < topY || pointer.y > topY + 560) {
-          this.dropCursorItem();
-        }
+      if (!pointer.rightButtonDown()) return;
+      if (!this.isInventoryOpen || !this.cursorSlot.item) return;
+      const panelW = 1040;
+      const leftX = Math.max(20, Math.floor((this.scale.width - panelW) / 2));
+      const topY = Math.max(92, Math.floor((this.scale.height - 560) / 2));
+      if (pointer.x < leftX || pointer.x > leftX + panelW || pointer.y < topY || pointer.y > topY + 560) {
+        this.dropCursorItem();
       }
     });
 
@@ -436,8 +436,10 @@ export class UIScene extends Phaser.Scene {
         (pointer: Phaser.Input.Pointer) => {
           if (!this.isInventoryOpen) {
             this.player.selectedSlot = i;
+          } else if (pointer.rightButtonDown()) {
+            this.throwItemFromSlot('inv', i);
           } else {
-            this.handleSlotClick(i, pointer.rightButtonDown());
+            this.handleSlotClick(i);
           }
         },
         null,
@@ -1054,18 +1056,25 @@ export class UIScene extends Phaser.Scene {
     refreshChest: boolean = false
   ): void {
     const wasHolding = Boolean(this.cursorSlot.item);
-    const isRight = pointer.rightButtonDown();
+
+    // PPM = wyrzucenie przedmiotu, LPM = przenoszenie
+    if (pointer.rightButtonDown()) {
+      this.throwItemFromSlot(kind, index);
+      if (refreshChest) this.refreshChestPlayerSlotsUI();
+      this.dragOrigin = null;
+      return;
+    }
 
     if (kind === 'inv') {
-      this.handleSlotClick(index as number, isRight);
+      this.handleSlotClick(index as number);
       if (refreshChest) this.refreshChestPlayerSlotsUI();
     } else if (kind === 'equip') {
       this.handleEquipSlotClick(index as string);
     } else if (kind === 'chest') {
-      this.handleChestSlotClick(index as number, isRight);
+      this.handleChestSlotClick(index as number, false);
     }
 
-    if (!wasHolding && this.cursorSlot.item && !isRight) {
+    if (!wasHolding && this.cursorSlot.item) {
       this.dragOrigin = { kind, index, x: pointer.x, y: pointer.y };
     } else {
       this.dragOrigin = null;
@@ -1085,7 +1094,7 @@ export class UIScene extends Phaser.Scene {
 
     if (differentSlot || movedFar) {
       if (kind === 'inv') {
-        this.handleSlotClick(index as number, false);
+        this.handleSlotClick(index as number);
         if (refreshChest) this.refreshChestPlayerSlotsUI();
       } else if (kind === 'equip') {
         this.handleEquipSlotClick(index as string);
@@ -1107,7 +1116,7 @@ export class UIScene extends Phaser.Scene {
     return isRingItem && isRingTarget;
   }
 
-  private handleSlotClick(slotIndex: number, isRightClick: boolean): void {
+  private handleSlotClick(slotIndex: number): void {
     const slot = this.player.inventory[slotIndex];
     if (!slot) return;
 
@@ -1178,52 +1187,29 @@ export class UIScene extends Phaser.Scene {
       return;
     }
 
-    // Case 1: Cursor is empty
+    // Case 1: Cursor is empty -> bierzemy cały stack
     if (!this.cursorSlot.item) {
       if (slot.item && slot.count > 0) {
-        if (isRightClick && slot.count > 1) {
-          // Pick up half
-          const half = Math.ceil(slot.count / 2);
-          this.cursorSlot = { item: slot.item, count: half };
-          slot.count -= half;
-        } else {
-          // Pick up whole stack
-          this.cursorSlot = { item: slot.item, count: slot.count };
-          slot.item = null;
-          slot.count = 0;
-        }
+        this.cursorSlot = { item: slot.item, count: slot.count };
+        slot.item = null;
+        slot.count = 0;
       }
     }
     // Case 2: Cursor is holding an item
     else {
       if (!slot.item) {
-        // Place into empty slot
-        if (isRightClick) {
-          // Place 1
-          slot.item = this.cursorSlot.item;
-          slot.count = 1;
-          this.cursorSlot.count -= 1;
-          if (this.cursorSlot.count <= 0) this.cursorSlot.item = null;
-        } else {
-          // Place all
-          slot.item = this.cursorSlot.item;
-          slot.count = this.cursorSlot.count;
-          this.cursorSlot = { item: null, count: 0 };
-        }
+        // Wstawiamy cały stack do pustego slotu
+        slot.item = this.cursorSlot.item;
+        slot.count = this.cursorSlot.count;
+        this.cursorSlot = { item: null, count: 0 };
       } else if (slot.item.id === this.cursorSlot.item.id) {
-        // Same item: Stack together
+        // Ten sam przedmiot: dokładamy do stacku
         const space = slot.item.maxStack - slot.count;
         if (space > 0) {
-          if (isRightClick) {
-            slot.count += 1;
-            this.cursorSlot.count -= 1;
-            if (this.cursorSlot.count <= 0) this.cursorSlot.item = null;
-          } else {
-            const add = Math.min(space, this.cursorSlot.count);
-            slot.count += add;
-            this.cursorSlot.count -= add;
-            if (this.cursorSlot.count <= 0) this.cursorSlot.item = null;
-          }
+          const add = Math.min(space, this.cursorSlot.count);
+          slot.count += add;
+          this.cursorSlot.count -= add;
+          if (this.cursorSlot.count <= 0) this.cursorSlot.item = null;
         }
       } else {
         // Different item: Swap items
@@ -1302,18 +1288,49 @@ export class UIScene extends Phaser.Scene {
     const count = this.cursorSlot.count;
     this.cursorSlot = { item: null, count: 0 };
     this.updateCursorVisual();
+    this.dropItemToWorld(item, count);
+    this.refreshInventoryUI();
+  }
 
-    // Spawn dropped item in game world
+  /**
+   * PPM na slocie: wyrzuca zawartość slotu, a gdy slot jest pusty — przedmiot
+   * trzymany na kursorze. Zwraca true, jeśli coś poleciało do świata.
+   */
+  private throwItemFromSlot(kind: 'inv' | 'equip' | 'chest', index: number | string): boolean {
+    let slot: InventorySlot | null | undefined = null;
+    if (kind === 'inv') slot = this.player.inventory[index as number];
+    else if (kind === 'equip') slot = this.player.equipment[index as string];
+    else slot = this.activeChestSlots ? this.activeChestSlots[index as number] : null;
+
+    if (slot && slot.item && slot.count > 0) {
+      const item = slot.item;
+      const count = slot.count;
+      slot.item = null;
+      slot.count = 0;
+
+      if (kind === 'equip') this.player.recalculateStats();
+
+      this.dropItemToWorld(item, count);
+      this.refreshInventoryUI();
+      if (this.isChestOpen) {
+        this.refreshChestUI();
+        this.refreshChestPlayerSlotsUI();
+      }
+      return true;
+    }
+
+    if (this.cursorSlot.item) {
+      this.dropCursorItem();
+      return true;
+    }
+    return false;
+  }
+
+  private dropItemToWorld(item: ItemData, count: number): void {
+    if (!item || count <= 0) return;
+    this.gameScene.dropItemNearPlayer(item.id, count);
     this.gameScene.showWorldFloatingText(this.player.x, this.player.y - 20, `Wyrzucono: ${item.name} (x${count})`, '#f59e0b');
     this.gameScene.sounds.play('place');
-
-    for (let i = 0; i < count; i++) {
-      this.gameScene.handleBlockDrop(
-        Math.floor(this.player.x / GAME_CONSTANTS.TILE_SIZE),
-        Math.floor(this.player.y / GAME_CONSTANTS.TILE_SIZE),
-        item.placeBlockId || 1
-      );
-    }
   }
 
   // =========================================================================

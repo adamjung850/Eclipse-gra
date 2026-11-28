@@ -12,6 +12,7 @@ import {
   drawLushLeaves,
   drawWoodBlock
 } from './TreeSprites.js';
+import { ItemIconRenderer } from './ItemIconRenderer.js';
 
 // Pre-encoded RGBA fallback data (24x24 and 16x16) for dirt and grass block
 const DIRT_24_RGBA = 'imI+/3hSLv+YcUb/c08t/25KKv+BWTX/iGI+/21JJ/9tSyj/l29L/29MLP+VbkX/f1k0/4BZMv+FXzr/dE0s/2pGJP9+WDP/eVIx/3xWMf95Uy7/fVo8/4RgPv9vSyv/gVs0/5pvRf+JYT3/dVMw/5tuRP9sTS7/lGpC/2lMLv93VC7/e1Uw/5pzSv+WbEL/a0go/59wQv92UjD/m3FH/5NmPf98WDT/e1c1/5tuRP97VzP/Zkcq/3dTMf99VzL/cVAx/4RcOP9tTC3/pHVJ/25NLv9jSCv/j2M8/3JUMv9/WDH/gV07/21LKP96VjL/bE0u/4BaNf+YbUP/g105/5xwQf+neEz/a0kt/2hHJv+BWTb/kGQ9/4ZfOP92Ui7/e1Mv/3taOf93YE7/flo4/5JqRv+GYj7/c08r/5txSf9sSyz/bUwr/3VSMv+QZD3/flo4/3ZQK/92UjD/cUot/4FZNf9gSjX/glw3/45oRP93VDT/dlAs/3BNLf9lSCr/imM8/6J2Sf+XbEH/hF02/3BPLv9/VzP/c1Ay/25LK/9+VzD/c1Aq/3ZVMv9hQiX/ZkUm/3lVM/9/VzT/nXBG/49lP/90UTH/bUso/2dGJf99WTX/a0ww/6BzSf+kd03/kGpD/4dhPP93UzH/j2U9/39zZ/+ec0n/Wk5C/2lKK/9sSyz/h103/29OL/+dckj/bEss/3lVM/9mSSn/nnFH/4heOP+XbUX/Y1ZG/4FzZv+YbkT/WVFE/39bN/+idUv/ck4s/15BI/+OZ0D/dFEz/2JDJ/9sSSn/akcn/6h9U/9/WC//gFw6/4NtVv9jTTj/dFEr/5lvSf+KYzr/ck4q/25KKP96WDX/eFU1/2NFKf9pSyn/dVIy/4JbNP99VjX/fFg2/51wR/+DWzf/jWM9/2lKLf+ZbkT/g1s3/5twRf9rSin/gVwy/4VfOv9qRyf/k2dA/5tuRP+abkH/aUot/3VSMv9rTC3/mGxF/2hJLP+RZjz/b04v/3VTMP9tTC3/eFYz/5dsQv9wTS3/hF43/2dIK/+QaUL/akkq/35aOP91Tyr/bUwr/5FnP/90TCj/Z0Qk/5BmPv9+WzX/imM8/3hWM/9oSij/a0go/2pHJ/+VakD/aEkq/3BOK/9tSSX/h2A5/2xNMf+cckr/elY2/21LKP96WDP/oHZO/4JcNf98WDb/iGRA/21KKv+helH/hFw4/25PMv9qSy7/a0kk/5VqQP+KZkT/b0sr/3xVLv94VzT/g1kx/5pwSP9vSST/f1w2/2pLLv9vXEv/cE0t/4RcOP+OZ0D/nHFH/5dqQf97WDL/c1Eu/2ZJK/+RakP/akcn/5ltQP+VaD//nnFI/2VHK/9dU0n/f1s5/35aNv+FXjf/eFYz/4NdOP+ccUb/bk0s/2VHK/+fcET/iGA8/4tjP/9uTSz/mnBI/4dgN/9jQiH/Y0Ql/3pTLP+IYTr/akgl/5lvRf9vTi//k2k//3lVMf94UCz/fFYx/49sRv+HYTz/lmxG/2pLLP9xTyz/g1s4/21OL/+IYTr/elYy/2xNMP+Zb0n/hF45/41hPP+MZkL/nXNN/4liQf9zYlD/kmpG/3VSNP+LYTv/f1cz/4ZcNv+ZbUj/lG1G/2RJLP99WTX/fFg0/55xSP9lRCX/flo2/39ZNf9nSS3/jWM7/21OL/9lRyv/p3pQ/5tuRP95VTH/aUgp/4lfN/9oRyb/o3dQ/4dfO/+SZj//b0ws/3tXNf+RZz//gFo1/21MLf9qSy//o3ZM/2VIKv+Qa0H/hV87/3hXNv+QZTv/dVIy/2JBIP+LYz//cE0t/3FLJ/92UzP/onhQ/2VGKf+Zb0f/aUYm/3tXM/90UTH/bUkl/2lKLf94VTX/akkq/2VBIf9vTCz/bEkr/59zTP+XcEn/gVs2/5JoQv9wTS3/jmQ8/3xYNP+HYDn/aEUn/5JoQP9sSif/a0or/49nQ/98Wjf/mW1I/59ySP+OZDz/nXBG/6BxRf+JXzf/aUYm/41nQv+VaUT/flg0/3RRMf9uTS7/fFg4/5VrQ/+jd0r/cE0x/2dIK/+QZUL/bEkp/4RcOP+DXzv/e1g6/4VnTf+qf1X/Z0gp/3RRM/91US//Z0gr/2hJLP9rSS3/hV05/2lIJ/+XbUP/imA6/2RFKP9yUTL/h2A5/25LK/9sVj//hlw0/4pkQP+JZUP/eFQw/512Tf9tSyj/h2A5/3NRLv+OaEP/elc3/3BOK/+MYjj/a0op/31VMf9iSC//iGI9/4ZkQf+AWjb/hVs1/3FNK/9uSyv/kGlC/3xYNP+leE7/cVAx/3ZTM/9tTC3/jGRA/3xaNP9vTi//clEy/2dIKf+IYTj/clEw/5pvRf95VTP/il43/2tOMP90UC7/hV87/3pWNP90UTH/jmQ+/3VSMv9nTC//fFg2/3pWMv9pSiv/aUot/6F0Sv95VTP/glo2/6Z6S/+QZj7/imQ//5JoQP+CXjr/hF02/2pLL/+Wa0H/bEou/4thO/9jRCf/hmA8/6J4Tv+GXDb/hV05/3xYNP+UakL/eFQw/19CJP+MYjz/dFAu/1U/KP9iQB3/jGtM/6l/Wf+AWjb/dlAr/4ZuVv9pTC7/dlIw/5lvRf+LYz//dFAs/2pJKv92Tir/cFQ8/19GMP9tSir/YUsz/4pkQP+AVC3/hV05/3FQL/90Ui//c1A0/3tXM/+DXTn/g105/5FmO/+NZj//hWE9/3xUMP93VDT/o3lR/2FGKf+OZDz/oHRH/3xYNv9uSy3/aEks/4ZgPP+DWzf/e1k2/6J1S/9xTzP/hF45/2pLLv+NYzv/Z0gr/51wRv+TbEP/akko/4lfN/9yUTD/o3ZM/3tXM/+gdUv/YkMm/2pMMP90UTH/mW5E/29NMf9/Wzf/jGRA/5txR/+SaED/ZEYq/2VHK/+leE7/flg0/5t0Tf95Uy7/d1Mx/3NRNf+KYj7/c08v/4NfPf98WDT/hl84/4FdOf+HYTz/c00p/4tlQP92UzP/lW5H/4VeN/9rRyX/hV06/25LK/+QaUL/a0go/3ROKv93UzP/';
@@ -1408,6 +1409,9 @@ export class TextureGenerator {
   }
 
   private static createItemIcons(scene: Phaser.Scene): void {
+    // Nowy, spójny zestaw ikon przedmiotów (ostre piksele, bez antyaliasu)
+    ItemIconRenderer.generate(scene);
+
     const S = 24;
 
     const drawIcon = (key: string, drawFn: (ctx: CanvasRenderingContext2D) => void) => {
@@ -1419,106 +1423,6 @@ export class TextureGenerator {
       drawFn(ctx);
       canvas.refresh();
     };
-
-    // Wooden Pickaxe Icon
-    drawIcon('icon_wooden_pickaxe', (ctx) => {
-      // Handle
-      ctx.strokeStyle = '#543217';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(4, 20); ctx.lineTo(17, 7);
-      ctx.stroke();
-      // Wooden Pickaxe Head
-      ctx.fillStyle = '#87562c';
-      ctx.beginPath();
-      ctx.moveTo(11, 3);
-      ctx.lineTo(21, 5);
-      ctx.lineTo(20, 15);
-      ctx.lineTo(16, 10);
-      ctx.closePath();
-      ctx.fill();
-      // Wood grain highlight
-      ctx.fillStyle = '#aa7645';
-      ctx.fillRect(16, 6, 3, 2);
-    });
-
-    // Wooden Sword Icon
-    drawIcon('icon_wooden_sword', (ctx) => {
-      // Handle & pommel
-      ctx.fillStyle = '#543217';
-      ctx.fillRect(3, 20, 4, 4);
-      ctx.fillRect(5, 17, 3, 4);
-      // Guard
-      ctx.fillStyle = '#6e431f';
-      ctx.fillRect(4, 15, 8, 3);
-      // Wooden blade
-      ctx.fillStyle = '#87562c';
-      ctx.beginPath();
-      ctx.moveTo(7, 15);
-      ctx.lineTo(19, 3);
-      ctx.lineTo(21, 4);
-      ctx.lineTo(9, 16);
-      ctx.closePath();
-      ctx.fill();
-      // Edge grain
-      ctx.fillStyle = '#aa7645';
-      ctx.fillRect(15, 6, 2, 2);
-    });
-
-    // Pickaxe Icon
-    drawIcon('icon_pickaxe', (ctx) => {
-      // Handle
-      ctx.strokeStyle = '#6e4527';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(4, 20); ctx.lineTo(17, 7);
-      ctx.stroke();
-      // Copper Pickaxe Head
-      ctx.fillStyle = '#d97441';
-      ctx.beginPath();
-      ctx.moveTo(11, 3);
-      ctx.lineTo(21, 5);
-      ctx.lineTo(20, 15);
-      ctx.lineTo(16, 10);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = '#f59a67';
-      ctx.fillRect(17, 6, 3, 2);
-    });
-
-    // Sword Icon
-    drawIcon('icon_sword', (ctx) => {
-      // Handle & pommel
-      ctx.fillStyle = '#e8b838';
-      ctx.fillRect(3, 20, 4, 4);
-      ctx.fillStyle = '#6e4527';
-      ctx.fillRect(5, 17, 3, 4);
-      // Guard
-      ctx.fillStyle = '#e8b838';
-      ctx.fillRect(4, 15, 8, 3);
-      // Copper blade
-      ctx.fillStyle = '#d97441';
-      ctx.beginPath();
-      ctx.moveTo(7, 15);
-      ctx.lineTo(19, 3);
-      ctx.lineTo(21, 4);
-      ctx.lineTo(9, 16);
-      ctx.closePath();
-      ctx.fill();
-      // Edge shine
-      ctx.fillStyle = '#f59a67';
-      ctx.fillRect(15, 6, 2, 2);
-    });
-
-    // Torch Icon
-    drawIcon('icon_torch', (ctx) => {
-      ctx.fillStyle = '#614324';
-      ctx.fillRect(10, 8, 4, 14);
-      ctx.fillStyle = '#ffaa00';
-      ctx.fillRect(9, 4, 6, 5);
-      ctx.fillStyle = '#ffff66';
-      ctx.fillRect(11, 2, 2, 4);
-    });
 
     // Ore / Block Icons
     drawIcon('icon_grass_block', (ctx) => {
@@ -1685,145 +1589,6 @@ export class TextureGenerator {
 
     drawIcon('icon_sapling', (ctx) => {
       drawTreeSapling(ctx, S);
-    });
-
-    // --- NEW ETAP 2 ICONS ---
-    // Stations
-    drawIcon('icon_workbench', (ctx) => {
-      ctx.fillStyle = '#85582f'; ctx.fillRect(2, 6, 20, 6);
-      ctx.fillStyle = '#a16d3b'; ctx.fillRect(3, 6, 18, 2);
-      ctx.fillStyle = '#54361c'; ctx.fillRect(4, 12, 4, 10); ctx.fillRect(16, 12, 4, 10);
-      ctx.fillStyle = '#7a808c'; ctx.fillRect(5, 3, 4, 3);
-    });
-
-    drawIcon('icon_furnace', (ctx) => {
-      ctx.fillStyle = '#4a4d52'; ctx.fillRect(3, 3, 18, 18);
-      ctx.fillStyle = '#737982'; ctx.fillRect(4, 4, 16, 2);
-      ctx.fillStyle = '#17191c'; ctx.fillRect(7, 10, 10, 9);
-      ctx.fillStyle = '#ff5500'; ctx.fillRect(8, 13, 8, 5);
-      ctx.fillStyle = '#ffff55'; ctx.fillRect(10, 15, 4, 2);
-    });
-
-    drawIcon('icon_anvil', (ctx) => {
-      ctx.fillStyle = '#2b2e38'; ctx.fillRect(5, 17, 14, 5);
-      ctx.fillStyle = '#3a3f4d'; ctx.fillRect(8, 11, 8, 6);
-      ctx.fillStyle = '#5a6275'; ctx.fillRect(3, 6, 18, 5);
-      ctx.fillStyle = '#7b859e'; ctx.fillRect(5, 6, 15, 2);
-    });
-
-    // Ingots / Bars
-    drawIcon('icon_copper_bar', (ctx) => {
-      ctx.fillStyle = '#9e431e'; ctx.fillRect(4, 8, 16, 9);
-      ctx.fillStyle = '#d97441'; ctx.fillRect(5, 9, 14, 6);
-      ctx.fillStyle = '#f59a67'; ctx.fillRect(6, 9, 12, 2);
-    });
-
-    drawIcon('icon_iron_bar', (ctx) => {
-      ctx.fillStyle = '#555b66'; ctx.fillRect(4, 8, 16, 9);
-      ctx.fillStyle = '#8c94a3'; ctx.fillRect(5, 9, 14, 6);
-      ctx.fillStyle = '#d5dbe6'; ctx.fillRect(6, 9, 12, 2);
-    });
-
-    drawIcon('icon_gold_bar', (ctx) => {
-      ctx.fillStyle = '#b08419'; ctx.fillRect(4, 8, 16, 9);
-      ctx.fillStyle = '#f5c838'; ctx.fillRect(5, 9, 14, 6);
-      ctx.fillStyle = '#fff08a'; ctx.fillRect(6, 9, 12, 2);
-    });
-
-    // Advanced Tools
-    drawIcon('icon_iron_pickaxe', (ctx) => {
-      ctx.strokeStyle = '#6e4527'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(4, 20); ctx.lineTo(17, 7); ctx.stroke();
-      ctx.fillStyle = '#8c94a3'; ctx.beginPath();
-      ctx.moveTo(11, 3); ctx.lineTo(21, 5); ctx.lineTo(20, 15); ctx.lineTo(16, 10); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#d5dbe6'; ctx.fillRect(17, 6, 3, 2);
-    });
-
-    drawIcon('icon_gold_pickaxe', (ctx) => {
-      ctx.strokeStyle = '#6e4527'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(4, 20); ctx.lineTo(17, 7); ctx.stroke();
-      ctx.fillStyle = '#f5c838'; ctx.beginPath();
-      ctx.moveTo(11, 3); ctx.lineTo(21, 5); ctx.lineTo(20, 15); ctx.lineTo(16, 10); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#fff08a'; ctx.fillRect(17, 6, 3, 2);
-    });
-
-    drawIcon('icon_astral_pickaxe', (ctx) => {
-      ctx.strokeStyle = '#4a2569'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(4, 20); ctx.lineTo(17, 7); ctx.stroke();
-      ctx.fillStyle = '#aa44f0'; ctx.beginPath();
-      ctx.moveTo(11, 3); ctx.lineTo(21, 5); ctx.lineTo(20, 15); ctx.lineTo(16, 10); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#e294ff'; ctx.fillRect(17, 6, 3, 2);
-    });
-
-    drawIcon('icon_diamond_pickaxe', (ctx) => {
-      ctx.strokeStyle = '#334155'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(4, 20); ctx.lineTo(17, 7); ctx.stroke();
-      ctx.fillStyle = '#0284c7'; ctx.beginPath();
-      ctx.moveTo(11, 3); ctx.lineTo(21, 5); ctx.lineTo(20, 15); ctx.lineTo(16, 10); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#38bdf8'; ctx.fillRect(14, 5, 5, 5);
-      ctx.fillStyle = '#bae6fd'; ctx.fillRect(17, 6, 3, 2);
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(18, 6, 1, 1);
-    });
-
-    // Weapons
-    drawIcon('icon_stone_sword', (ctx) => {
-      ctx.fillStyle = '#54361c'; ctx.fillRect(4, 18, 4, 4);
-      ctx.fillStyle = '#737982'; ctx.beginPath();
-      ctx.moveTo(7, 15); ctx.lineTo(19, 3); ctx.lineTo(21, 4); ctx.lineTo(9, 16); ctx.closePath(); ctx.fill();
-    });
-
-    drawIcon('icon_iron_sword', (ctx) => {
-      ctx.fillStyle = '#e8b838'; ctx.fillRect(3, 20, 4, 4);
-      ctx.fillStyle = '#6e4527'; ctx.fillRect(5, 17, 3, 4);
-      ctx.fillStyle = '#e8b838'; ctx.fillRect(4, 15, 8, 3);
-      ctx.fillStyle = '#a6b0c2'; ctx.beginPath();
-      ctx.moveTo(7, 15); ctx.lineTo(19, 3); ctx.lineTo(21, 4); ctx.lineTo(9, 16); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(15, 6, 2, 2);
-    });
-
-    drawIcon('icon_dagger', (ctx) => {
-      ctx.fillStyle = '#e8b838'; ctx.fillRect(5, 17, 3, 3);
-      ctx.fillStyle = '#a6b0c2'; ctx.beginPath();
-      ctx.moveTo(7, 15); ctx.lineTo(17, 5); ctx.lineTo(19, 6); ctx.lineTo(9, 16); ctx.closePath(); ctx.fill();
-    });
-
-    drawIcon('icon_spear', (ctx) => {
-      ctx.strokeStyle = '#6e4527'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(3, 21); ctx.lineTo(17, 7); ctx.stroke();
-      ctx.fillStyle = '#a6b0c2'; ctx.beginPath();
-      ctx.moveTo(16, 8); ctx.lineTo(22, 2); ctx.lineTo(19, 11); ctx.closePath(); ctx.fill();
-    });
-
-    drawIcon('icon_bow', (ctx) => {
-      ctx.strokeStyle = '#85582f'; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.arc(12, 12, 9, 0.7 * Math.PI, 1.8 * Math.PI); ctx.stroke();
-      ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(6, 19); ctx.lineTo(19, 6); ctx.stroke();
-    });
-
-    drawIcon('icon_staff', (ctx) => {
-      ctx.strokeStyle = '#54361c'; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.moveTo(4, 20); ctx.lineTo(17, 7); ctx.stroke();
-      ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(19, 5, 4, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(18, 4, 2, 2);
-    });
-
-    drawIcon('icon_astral_blade', (ctx) => {
-      ctx.fillStyle = '#29173d'; ctx.fillRect(3, 20, 4, 4);
-      ctx.fillStyle = '#8542c2'; ctx.fillRect(4, 15, 8, 3);
-      ctx.fillStyle = '#aa44f0'; ctx.beginPath();
-      ctx.moveTo(7, 15); ctx.lineTo(19, 3); ctx.lineTo(21, 4); ctx.lineTo(9, 16); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#e294ff'; ctx.fillRect(14, 6, 3, 2);
-    });
-
-    drawIcon('icon_diamond_sword', (ctx) => {
-      ctx.fillStyle = '#334155'; ctx.fillRect(3, 20, 4, 4);
-      ctx.fillStyle = '#64748b'; ctx.fillRect(5, 17, 3, 4);
-      ctx.fillStyle = '#0284c7'; ctx.fillRect(4, 15, 8, 3);
-      ctx.fillStyle = '#38bdf8'; ctx.beginPath();
-      ctx.moveTo(7, 15); ctx.lineTo(19, 3); ctx.lineTo(21, 4); ctx.lineTo(9, 16); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#bae6fd'; ctx.fillRect(14, 6, 4, 2);
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(16, 5, 2, 2);
     });
 
     // Armor Sets

@@ -33,7 +33,7 @@ export const ITEM_REGISTRY = {
         category: ItemCategory.TOOL,
         rarity: ItemRarity.COMMON,
         description: 'Prymitywny kilof ze zaostrzonego kamienia powiązanego z drewnem.',
-        iconTexture: 'icon_pickaxe',
+        iconTexture: 'icon_stone_pickaxe',
         maxStack: 1,
         toolPower: 16,
         damage: 4,
