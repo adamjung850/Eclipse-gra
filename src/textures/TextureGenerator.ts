@@ -657,6 +657,46 @@ export class TextureGenerator {
       ctx.fillRect(0, 6, 2, 3);
     });
 
+    // 47. ARMORER TABLE
+    drawTile(`tile_${BlockId.ARMORER_TABLE}`, (ctx) => {
+      ctx.clearRect(0, 0, T, T);
+
+      // Nogi i poprzeczka
+      ctx.fillStyle = '#4f3419';
+      ctx.fillRect(3, 12, 4, T - 12);
+      ctx.fillRect(17, 12, 4, T - 12);
+      ctx.fillStyle = '#6d4522';
+      ctx.fillRect(4, 12, 2, T - 12);
+      ctx.fillRect(18, 12, 2, T - 12);
+      ctx.fillStyle = '#4f3419';
+      ctx.fillRect(6, 17, 12, 2);
+
+      // Blat
+      ctx.fillStyle = '#7b4d27';
+      ctx.fillRect(1, 8, 22, 5);
+      ctx.fillStyle = '#b07f45';
+      ctx.fillRect(1, 8, 22, 2);
+      ctx.fillStyle = '#462c16';
+      ctx.fillRect(1, 12, 22, 1);
+
+      // Napierśnik stojący na blacie
+      ctx.fillStyle = '#8f3b18';
+      ctx.fillRect(6, 3, 3, 4);
+      ctx.fillRect(15, 3, 3, 4);
+      ctx.fillStyle = '#d97441';
+      ctx.fillRect(7, 1, 10, 6);
+      ctx.fillRect(6, 3, 2, 3);
+      ctx.fillRect(16, 3, 2, 3);
+      ctx.fillStyle = '#f59a67';
+      ctx.fillRect(8, 1, 8, 2);
+      ctx.fillRect(6, 3, 2, 1);
+      ctx.fillRect(16, 3, 2, 1);
+      ctx.fillStyle = '#8f3b18';
+      ctx.fillRect(7, 5, 10, 2);
+      ctx.fillStyle = '#f7c9a6';
+      ctx.fillRect(9, 2, 1, 1);
+    });
+
     // 23. DIAMOND ORE
     drawTile(`tile_${BlockId.DIAMOND_ORE}`, (ctx) => {
       TextureGenerator.drawOrganicOreTexture(ctx, T, {
@@ -1591,59 +1631,260 @@ export class TextureGenerator {
       drawTreeSapling(ctx, S);
     });
 
-    // Armor Sets
-    drawIcon('icon_copper_helmet', (ctx) => {
-      ctx.fillStyle = '#d97441'; ctx.fillRect(5, 6, 14, 12);
-      ctx.fillStyle = '#f59a67'; ctx.fillRect(6, 6, 12, 3);
-      ctx.fillStyle = '#222'; ctx.fillRect(8, 12, 8, 3);
+    // Armor Sets — kształt z maski pikseli (bevel góra/dół) + ręczne detale
+    const armorShade = (
+      ctx: CanvasRenderingContext2D,
+      color: string,
+      x: number,
+      y: number,
+      w = 1,
+      h = 1
+    ): void => {
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, w, h);
+    };
+
+    const drawArmor = (
+      key: string,
+      art: string[],
+      shade: { light: string; mid: string; dark: string },
+      detail: (ctx: CanvasRenderingContext2D) => void
+    ): void => {
+      drawIcon(key, (ctx) => {
+        for (let y = 0; y < art.length; y++) {
+          const row = art[y];
+          for (let x = 0; x < row.length; x++) {
+            if (row.charAt(x) !== '#') continue;
+            const above = y > 0 && (art[y - 1] || '').charAt(x) === '#';
+            const below = y < art.length - 1 && (art[y + 1] || '').charAt(x) === '#';
+            ctx.fillStyle = above ? (below ? shade.mid : shade.dark) : shade.light;
+            ctx.fillRect(x, y, 1, 1);
+          }
+        }
+        detail(ctx);
+      });
+    };
+
+    const METALS = {
+      copper: { light: '#f59a67', mid: '#d97441', dark: '#8f3b18', deep: '#5c240e', spec: '#ffd0ab' },
+      iron: { light: '#d5dbe6', mid: '#8c94a3', dark: '#4f5561', deep: '#2b303a', spec: '#ffffff' },
+      diamond: { light: '#bae6fd', mid: '#38bdf8', dark: '#0369a1', deep: '#043d5e', spec: '#ffffff' }
+    };
+
+    const HELMET_ART = [
+      '........................',
+      '........................',
+      '.........######.........',
+      '........########........',
+      '.......##########.......',
+      '......############......',
+      '.....##############.....',
+      '.....##############.....',
+      '.....##############.....',
+      '.....##############.....',
+      '.....##############.....',
+      '.....##############.....',
+      '......############......',
+      '......############......',
+      '.......##########.......'
+    ];
+
+    const CHEST_ART = [
+      '........................',
+      '........................',
+      '........########........',
+      '......############......',
+      '.....##############.....',
+      '.....##############.....',
+      '.....##############.....',
+      '.....##############.....',
+      '.....##############.....',
+      '.....##############.....',
+      '.....##############.....',
+      '.....##############.....',
+      '......############......',
+      '......############......',
+      '.......##########.......'
+    ];
+
+    const LEGS_ART = [
+      '........................',
+      '........................',
+      '........................',
+      '......############......',
+      '......############......',
+      '......############......',
+      '......############......',
+      '......#####..#####......',
+      '......#####..#####......',
+      '......#####..#####......',
+      '......#####..#####......',
+      '......#####..#####......',
+      '......#####..#####......',
+      '......#####..#####......',
+      '......#####..#####......',
+      '......#####..#####......',
+      '......#####..#####......',
+      '......#####..#####......',
+      '......#####..#####......',
+      '......####....####......',
+      '......####....####......'
+    ];
+
+    const BOOTS_ART = [
+      '........................',
+      '........................',
+      '........................',
+      '........................',
+      '........................',
+      '........................',
+      '.......###....###.......',
+      '.......###....###.......',
+      '.......###....###.......',
+      '......#####..#####......',
+      '......#####..#####......',
+      '......#####..#####......',
+      '......#####..#####......',
+      '.....######..######.....',
+      '.....######..######.....',
+      '....#######..#######....',
+      '....#######..#######....',
+      '....#######..#######....'
+    ];
+
+    drawArmor('icon_copper_helmet', HELMET_ART, METALS.copper, (ctx) => {
+      const m = METALS.copper;
+      armorShade(ctx, m.deep, 7, 7, 10, 1);
+      armorShade(ctx, '#1b1410', 8, 8, 8, 5);
+      armorShade(ctx, m.deep, 8, 13, 8, 1);
+      armorShade(ctx, m.light, 11, 6, 2, 8);
+      armorShade(ctx, m.spec, 9, 4, 2, 1);
+      armorShade(ctx, m.deep, 6, 10, 1, 2);
+      armorShade(ctx, m.deep, 17, 10, 1, 2);
     });
 
-    drawIcon('icon_copper_chestplate', (ctx) => {
-      ctx.fillStyle = '#d97441'; ctx.fillRect(5, 5, 14, 14);
-      ctx.fillStyle = '#f59a67'; ctx.fillRect(8, 6, 8, 4);
-      ctx.fillStyle = '#9e431e'; ctx.fillRect(5, 10, 2, 8); ctx.fillRect(17, 10, 2, 8);
+    drawArmor('icon_copper_chestplate', CHEST_ART, METALS.copper, (ctx) => {
+      const m = METALS.copper;
+      armorShade(ctx, '#1b1410', 10, 2, 4, 2);
+      armorShade(ctx, m.deep, 10, 4, 4, 1);
+      armorShade(ctx, m.dark, 6, 8, 12, 1);
+      armorShade(ctx, m.dark, 7, 11, 10, 1);
+      armorShade(ctx, m.light, 11, 5, 2, 7);
+      armorShade(ctx, m.spec, 6, 4, 1, 1);
+      armorShade(ctx, m.spec, 17, 4, 1, 1);
+      armorShade(ctx, m.deep, 8, 6, 1, 1);
+      armorShade(ctx, m.deep, 15, 6, 1, 1);
     });
 
-    drawIcon('icon_copper_leggings', (ctx) => {
-      ctx.fillStyle = '#d97441'; ctx.fillRect(6, 5, 12, 14);
-      ctx.clearRect(11, 10, 2, 9);
-      ctx.fillStyle = '#f59a67'; ctx.fillRect(7, 6, 10, 3);
+    drawArmor('icon_copper_leggings', LEGS_ART, METALS.copper, (ctx) => {
+      const m = METALS.copper;
+      armorShade(ctx, m.dark, 6, 4, 12, 1);
+      armorShade(ctx, m.spec, 7, 5, 1, 1);
+      armorShade(ctx, m.spec, 16, 5, 1, 1);
+      armorShade(ctx, m.light, 7, 11, 3, 2);
+      armorShade(ctx, m.light, 14, 11, 3, 2);
+      armorShade(ctx, m.dark, 8, 17, 1, 2);
+      armorShade(ctx, m.dark, 15, 17, 1, 2);
     });
 
-    drawIcon('icon_copper_boots', (ctx) => {
-      ctx.fillStyle = '#d97441'; ctx.fillRect(4, 10, 6, 10); ctx.fillRect(14, 10, 6, 10);
-      ctx.fillStyle = '#f59a67'; ctx.fillRect(4, 10, 6, 3); ctx.fillRect(14, 10, 6, 3);
+    drawArmor('icon_copper_boots', BOOTS_ART, METALS.copper, (ctx) => {
+      const m = METALS.copper;
+      armorShade(ctx, m.dark, 6, 9, 5, 1);
+      armorShade(ctx, m.dark, 13, 9, 5, 1);
+      armorShade(ctx, m.spec, 5, 14, 2, 1);
+      armorShade(ctx, m.spec, 17, 14, 2, 1);
+      armorShade(ctx, m.deep, 8, 11, 1, 2);
+      armorShade(ctx, m.deep, 15, 11, 1, 2);
     });
 
-    drawIcon('icon_iron_helmet', (ctx) => {
-      ctx.fillStyle = '#8c94a3'; ctx.fillRect(5, 6, 14, 12);
-      ctx.fillStyle = '#d5dbe6'; ctx.fillRect(6, 6, 12, 3);
-      ctx.fillStyle = '#111'; ctx.fillRect(7, 11, 10, 3);
+    drawArmor('icon_iron_helmet', HELMET_ART, METALS.iron, (ctx) => {
+      const m = METALS.iron;
+      armorShade(ctx, m.deep, 7, 7, 10, 1);
+      armorShade(ctx, '#101318', 8, 8, 8, 5);
+      armorShade(ctx, m.deep, 8, 13, 8, 1);
+      armorShade(ctx, m.light, 11, 6, 2, 8);
+      armorShade(ctx, m.spec, 9, 4, 2, 1);
+      armorShade(ctx, m.deep, 6, 10, 1, 2);
+      armorShade(ctx, m.deep, 17, 10, 1, 2);
     });
 
-    drawIcon('icon_iron_chestplate', (ctx) => {
-      ctx.fillStyle = '#8c94a3'; ctx.fillRect(5, 5, 14, 14);
-      ctx.fillStyle = '#d5dbe6'; ctx.fillRect(8, 6, 8, 4);
-      ctx.fillStyle = '#555b66'; ctx.fillRect(5, 10, 2, 8); ctx.fillRect(17, 10, 2, 8);
+    drawArmor('icon_iron_chestplate', CHEST_ART, METALS.iron, (ctx) => {
+      const m = METALS.iron;
+      armorShade(ctx, '#101318', 10, 2, 4, 2);
+      armorShade(ctx, m.deep, 10, 4, 4, 1);
+      armorShade(ctx, m.dark, 6, 8, 12, 1);
+      armorShade(ctx, m.dark, 7, 11, 10, 1);
+      armorShade(ctx, m.light, 11, 5, 2, 7);
+      armorShade(ctx, m.spec, 6, 4, 1, 1);
+      armorShade(ctx, m.spec, 17, 4, 1, 1);
+      armorShade(ctx, m.deep, 8, 6, 1, 1);
+      armorShade(ctx, m.deep, 15, 6, 1, 1);
     });
 
-    drawIcon('icon_iron_leggings', (ctx) => {
-      ctx.fillStyle = '#8c94a3'; ctx.fillRect(6, 5, 12, 14);
-      ctx.clearRect(11, 10, 2, 9);
-      ctx.fillStyle = '#d5dbe6'; ctx.fillRect(7, 6, 10, 3);
+    drawArmor('icon_iron_leggings', LEGS_ART, METALS.iron, (ctx) => {
+      const m = METALS.iron;
+      armorShade(ctx, m.dark, 6, 4, 12, 1);
+      armorShade(ctx, m.spec, 7, 5, 1, 1);
+      armorShade(ctx, m.spec, 16, 5, 1, 1);
+      armorShade(ctx, m.light, 7, 11, 3, 2);
+      armorShade(ctx, m.light, 14, 11, 3, 2);
+      armorShade(ctx, m.dark, 8, 17, 1, 2);
+      armorShade(ctx, m.dark, 15, 17, 1, 2);
     });
 
-    drawIcon('icon_iron_boots', (ctx) => {
-      ctx.fillStyle = '#8c94a3'; ctx.fillRect(4, 10, 6, 10); ctx.fillRect(14, 10, 6, 10);
-      ctx.fillStyle = '#d5dbe6'; ctx.fillRect(4, 10, 6, 3); ctx.fillRect(14, 10, 6, 3);
+    drawArmor('icon_iron_boots', BOOTS_ART, METALS.iron, (ctx) => {
+      const m = METALS.iron;
+      armorShade(ctx, m.dark, 6, 9, 5, 1);
+      armorShade(ctx, m.dark, 13, 9, 5, 1);
+      armorShade(ctx, m.spec, 5, 14, 2, 1);
+      armorShade(ctx, m.spec, 17, 14, 2, 1);
+      armorShade(ctx, m.deep, 8, 11, 1, 2);
+      armorShade(ctx, m.deep, 15, 11, 1, 2);
     });
 
-    drawIcon('icon_diamond_chestplate', (ctx) => {
-      ctx.fillStyle = '#0284c7'; ctx.fillRect(5, 5, 14, 14);
-      ctx.fillStyle = '#38bdf8'; ctx.fillRect(6, 6, 12, 12);
-      ctx.fillStyle = '#bae6fd'; ctx.fillRect(8, 6, 8, 4);
-      ctx.fillStyle = '#0369a1'; ctx.fillRect(5, 10, 2, 8); ctx.fillRect(17, 10, 2, 8);
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(9, 7, 2, 2);
+    drawArmor('icon_diamond_helmet', HELMET_ART, METALS.diamond, (ctx) => {
+      const m = METALS.diamond;
+      armorShade(ctx, m.deep, 7, 7, 10, 1);
+      armorShade(ctx, '#08203a', 8, 8, 8, 5);
+      armorShade(ctx, m.deep, 8, 13, 8, 1);
+      armorShade(ctx, m.light, 11, 6, 2, 8);
+      armorShade(ctx, m.spec, 9, 4, 2, 1);
+      armorShade(ctx, m.deep, 6, 10, 1, 2);
+      armorShade(ctx, m.deep, 17, 10, 1, 2);
+    });
+
+    drawArmor('icon_diamond_leggings', LEGS_ART, METALS.diamond, (ctx) => {
+      const m = METALS.diamond;
+      armorShade(ctx, m.dark, 6, 4, 12, 1);
+      armorShade(ctx, m.spec, 7, 5, 1, 1);
+      armorShade(ctx, m.spec, 16, 5, 1, 1);
+      armorShade(ctx, m.light, 7, 11, 3, 2);
+      armorShade(ctx, m.light, 14, 11, 3, 2);
+      armorShade(ctx, m.dark, 8, 17, 1, 2);
+      armorShade(ctx, m.dark, 15, 17, 1, 2);
+    });
+
+    drawArmor('icon_diamond_boots', BOOTS_ART, METALS.diamond, (ctx) => {
+      const m = METALS.diamond;
+      armorShade(ctx, m.dark, 6, 9, 5, 1);
+      armorShade(ctx, m.dark, 13, 9, 5, 1);
+      armorShade(ctx, m.spec, 5, 14, 2, 1);
+      armorShade(ctx, m.spec, 17, 14, 2, 1);
+      armorShade(ctx, m.deep, 8, 11, 1, 2);
+      armorShade(ctx, m.deep, 15, 11, 1, 2);
+    });
+
+    drawArmor('icon_diamond_chestplate', CHEST_ART, METALS.diamond, (ctx) => {
+      const m = METALS.diamond;
+      armorShade(ctx, '#08203a', 10, 2, 4, 2);
+      armorShade(ctx, m.deep, 10, 4, 4, 1);
+      armorShade(ctx, m.dark, 6, 7, 12, 1);
+      armorShade(ctx, m.dark, 7, 10, 10, 1);
+      armorShade(ctx, m.light, 11, 4, 2, 3);
+      armorShade(ctx, m.light, 11, 8, 2, 2);
+      armorShade(ctx, m.spec, 11, 5, 2, 1);
+      armorShade(ctx, m.deep, 9, 6, 1, 1);
+      armorShade(ctx, m.deep, 14, 6, 1, 1);
     });
 
     // Accessories

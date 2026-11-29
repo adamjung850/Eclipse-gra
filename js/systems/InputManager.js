@@ -20,6 +20,7 @@ export class InputManager {
     onToggleMenu;
     onDropItem;
     onToggleMusic;
+    onToggleMap;
     constructor(scene, player) {
         this.scene = scene;
         this.player = player;
@@ -90,10 +91,10 @@ export class InputManager {
             if (this.onDropItem)
                 this.onDropItem();
         });
-        // Toggle Music on 'M'
+        // Toggle Map on 'M'
         this.keyM.on('down', () => {
-            if (this.onToggleMusic)
-                this.onToggleMusic();
+            if (this.onToggleMap)
+                this.onToggleMap();
         });
     }
     initMouseWheel() {

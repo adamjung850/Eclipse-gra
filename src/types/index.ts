@@ -51,7 +51,8 @@ export enum BlockId {
   VOID_STONE = 43,
   VOID_CRYSTAL = 44,
   CHEST = 45,
-  PALM_WOOD = 46
+  PALM_WOOD = 46,
+  ARMORER_TABLE = 47
 }
 
 export enum BiomeId {
@@ -103,6 +104,7 @@ export enum CraftingStation {
   WORKBENCH = 'workbench',
   FURNACE = 'furnace',
   ANVIL = 'anvil',
+  ARMORER_TABLE = 'armorer_table',
   ALCHEMY = 'alchemy'
 }
 

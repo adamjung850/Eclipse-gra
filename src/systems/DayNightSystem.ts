@@ -32,6 +32,8 @@ export class DayNightSystem {
   private starsGraphic: Phaser.GameObjects.Graphics;
   private sunSprite: Phaser.GameObjects.Image;
   private moonSprite: Phaser.GameObjects.Image;
+  private bgGraphic: Phaser.GameObjects.Graphics;
+  private bgScrollX: number = 0;
 
   // Procedural Starfield
   private stars: Star[] = [];
@@ -122,6 +124,11 @@ export class DayNightSystem {
     this.moonSprite.setOrigin(0.5, 0.5);
     this.moonSprite.setScale(1.15);
 
+    // 5b. Background parallax layer (trees, mountains) — depth -9.5
+    this.bgGraphic = scene.add.graphics();
+    this.bgGraphic.setScrollFactor(0);
+    this.bgGraphic.setDepth(-9);
+
     // 5. Initialize Starfield
     this.initStars();
 
@@ -189,6 +196,10 @@ export class DayNightSystem {
 
     // 1. Render Fluid Sky Gradient
     this.renderSky(progress, visLeft, visRight, visTop, visBottom, halfVisW, halfVisH);
+
+    // 1b. Background parallax layers
+    const camX = camera ? camera.scrollX : 0;
+    this.renderBackground(progress, camX, visLeft, visRight, visTop, visBottom);
 
     // 2. Render Twinkling Stars
     const starAlpha = this.getStarAlpha(progress);
@@ -438,5 +449,136 @@ export class DayNightSystem {
     const timeFormatted = `${mins}:${secs < 10 ? '0' : ''}${secs}`;
 
     return isNight ? `ðŸŒ™ Noc [${timeFormatted}]` : `â˜€ï¸ DzieÅ„ [${timeFormatted}]`;
+  }
+
+  // =========================================================================
+  // BACKGROUND PARALLAX LAYERS (Terraria-style: góry + drzewa + kryszta³y)
+  // =========================================================================
+  private renderBackground(
+    progress: number,
+    camX: number,
+    visLeft: number, visRight: number, visTop: number, visBottom: number
+  ): void {
+    const g = this.bgGraphic;
+    g.clear();
+
+    const W = this.scene.scale.width;
+    const H = this.scene.scale.height;
+    const isDay = progress < 0.5;
+    const dayT = isDay ? Math.min(1, progress / 0.25) : Math.max(0, 1 - (progress - 0.5) / 0.25);
+
+    // Sky horizon line Y (bottom 35% of screen = terrain area, skip background there)
+    const horizonY = H * 0.63;
+
+    // --- Warstwa 1: Dalekie góry (paralaksa 0.08) ---
+    const mOff = camX * 0.08;
+    const mAlpha = 0.28 + dayT * 0.18;
+    // dark indigo-purple mountains matching Delveria palette
+    const mR1 = Math.round(18 + dayT * 22), mG1 = Math.round(12 + dayT * 18), mB1 = Math.round(42 + dayT * 30);
+    g.fillStyle(Phaser.Display.Color.GetColor(mR1, mG1, mB1), mAlpha);
+    this.drawMountainRange(g, camX, 0.08, horizonY * 0.72, 90, 0.007, W, 10);
+
+    // --- Warstwa 2: Œrednie góry (paralaksa 0.15) ---
+    const mR2 = Math.round(14 + dayT * 16), mG2 = Math.round(10 + dayT * 14), mB2 = Math.round(32 + dayT * 22);
+    g.fillStyle(Phaser.Display.Color.GetColor(mR2, mG2, mB2), mAlpha + 0.08);
+    this.drawMountainRange(g, camX, 0.15, horizonY * 0.82, 65, 0.011, W, 8);
+
+    // --- Warstwa 3: Dalekie drzewa — kryszta³owe sylwetki (paralaksa 0.22) ---
+    const tAlpha = 0.22 + dayT * 0.20;
+    const tR = Math.round(20 + dayT * 25), tG = Math.round(8 + dayT * 15), tB = Math.round(55 + dayT * 40);
+    g.fillStyle(Phaser.Display.Color.GetColor(tR, tG, tB), tAlpha);
+    this.drawTreeLine(g, camX, 0.22, horizonY * 0.88, 55, 20, W, 1234);
+
+    // --- Warstwa 4: Bliskie drzewa (paralaksa 0.35) ---
+    const t2R = Math.round(12 + dayT * 18), t2G = Math.round(6 + dayT * 12), t2B = Math.round(38 + dayT * 28);
+    g.fillStyle(Phaser.Display.Color.GetColor(t2R, t2G, t2B), tAlpha + 0.12);
+    this.drawTreeLine(g, camX, 0.35, horizonY * 0.95, 70, 26, W, 5678);
+
+    // --- Warstwa 5: Kryszta³owe kolumny w tle (paralaksa 0.12) ---
+    const cAlpha = 0.10 + dayT * 0.08;
+    g.fillStyle(0x4c1d95, cAlpha);
+    this.drawCrystalSpires(g, camX, 0.12, horizonY * 0.78, W, 9012);
+  }
+
+  private drawMountainRange(
+    g: Phaser.GameObjects.Graphics,
+    camX: number, parallax: number,
+    baseY: number, amplitude: number, freq: number,
+    W: number, step: number
+  ): void {
+    const off = camX * parallax;
+    const startX = -step * 2;
+    const endX = W + step * 2;
+    g.beginPath();
+    g.moveTo(startX, baseY);
+    for (let x = startX; x <= endX; x += step) {
+      const wx = x + off;
+      const y = baseY
+        - amplitude * (0.5 + 0.5 * Math.sin(wx * freq))
+        - amplitude * 0.3 * Math.sin(wx * freq * 2.3 + 1.1)
+        - amplitude * 0.15 * Math.sin(wx * freq * 5.1 + 2.7);
+      g.lineTo(x, y);
+    }
+    g.lineTo(endX, baseY + amplitude * 0.5);
+    g.lineTo(startX, baseY + amplitude * 0.5);
+    g.closePath();
+    g.fillPath();
+  }
+
+  private drawTreeLine(
+    g: Phaser.GameObjects.Graphics,
+    camX: number, parallax: number,
+    baseY: number, maxH: number, spacing: number,
+    W: number, seed: number
+  ): void {
+    const off = camX * parallax;
+    // deterministic pseudo-random from x+seed
+    const rng = (n: number) => {
+      const x = Math.sin(n * 127.1 + seed * 311.7) * 43758.5453;
+      return x - Math.floor(x);
+    };
+    const startCol = Math.floor((off - spacing * 2) / spacing);
+    const endCol = startCol + Math.ceil((W + spacing * 4) / spacing);
+    for (let col = startCol; col <= endCol; col++) {
+      const r = rng(col);
+      const sx = col * spacing - (off % spacing) + (r - 0.5) * spacing * 0.4;
+      const h = maxH * (0.55 + r * 0.45);
+      const tw = h * (0.45 + rng(col + 1000) * 0.3);
+      const trunkH = h * 0.3;
+      // trunk
+      g.fillRect(sx - 2, baseY - trunkH, 4, trunkH);
+      // canopy — pixel-art triangle layers (Delveria crystal tree style)
+      const layers = 3;
+      for (let l = 0; l < layers; l++) {
+        const lw = tw * (1 - l * 0.28);
+        const lh = h * 0.22;
+        const ly = baseY - trunkH - l * lh * 0.75;
+        g.fillTriangle(sx, ly - lh, sx - lw / 2, ly, sx + lw / 2, ly);
+      }
+    }
+  }
+
+  private drawCrystalSpires(
+    g: Phaser.GameObjects.Graphics,
+    camX: number, parallax: number,
+    baseY: number, W: number, seed: number
+  ): void {
+    const off = camX * parallax;
+    const spacing = 140;
+    const rng = (n: number) => {
+      const x = Math.sin(n * 91.3 + seed * 213.5) * 43758.5453;
+      return x - Math.floor(x);
+    };
+    const startCol = Math.floor((off - spacing) / spacing);
+    const endCol = startCol + Math.ceil((W + spacing * 2) / spacing);
+    for (let col = startCol; col <= endCol; col++) {
+      const r = rng(col);
+      const sx = col * spacing - (off % spacing) + (r - 0.5) * spacing * 0.5;
+      const h = 60 + r * 80;
+      const w = 12 + rng(col + 500) * 16;
+      // Crystal diamond shape
+      g.fillTriangle(sx, baseY - h, sx - w / 2, baseY - h * 0.4, sx + w / 2, baseY - h * 0.4);
+      g.fillRect(sx - w / 3, baseY - h * 0.4, (w / 3) * 2, h * 0.4);
+    }
   }
 }

@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DELVERIA — Pobierz Grę</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Proceduralne, animowane tło świata Delverii (niebo, góry, kryształy, cząsteczki) -->
+  <canvas id="bg-particles" aria-hidden="true"></canvas>
+  <div class="bg-vignette" aria-hidden="true"></div>
+
+  <!-- Minimalistyczny pasek nawigacji -->
+  <header class="navbar">
+    <a href="#hero" class="nav-brand">
+      <canvas id="nav-crystal" width="36" height="36"></canvas>
+      <span class="nav-title">DELVERIA</span>
+    </a>
+
+    <div class="nav-center-group">
+      <a href="#download" class="nav-center-link">
+        <svg class="nav-dl-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/>
+        </svg>
+        <span>POBIERZ</span>
+      </a>
+      <a href="changelog.html" class="nav-center-link">CHANGELOG</a>
+    </div>
+
+    <div class="nav-right-group">
+      <a href="help.html" class="nav-center-link">POMOC</a>
+      <button type="button" id="nav-account-btn" class="nav-account-btn">
+        <span class="nav-acc-dot" id="nav-acc-dot">?</span>
+        <span id="nav-acc-label">ZALOGUJ SIĘ</span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <!-- HERO -->
+    <section id="hero" class="hero">
+      <div class="hero-glow-orb"></div>
+
+      <div class="hero-logo-stack">
+        <div class="crystal-stage" id="crystal-stage" title="Najedź myszką, aby obrócić kryształ">
+          <canvas id="hero-crystal" width="230" height="230"></canvas>
+        </div>
+        <canvas id="hero-title-logo" class="hero-title-canvas" width="760" height="150"></canvas>
+      </div>
+
+      <p class="hero-tagline">
+        Nieskończony świat 2D sandbox. Kop, buduj i pokonaj <strong>Bossy</strong>.
+      </p>
+
+      <div class="hero-actions">
+        <a href="#download" class="btn-primary" id="hero-download-btn">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/>
+          </svg>
+          <span>POBIERZ DELVERIA</span>
+          <span class="btn-badge">v1.0.2</span>
+        </a>
+        <button type="button" class="btn-secondary" id="hero-login-btn">
+          <span id="hero-login-text">ZALOGUJ SIĘ →</span>
+        </button>
+      </div>
+
+      <div class="hero-meta" id="download-status">
+        Windows • Linux • iOS • Działa offline
+      </div>
+    </section>
+
+    <!-- KOMPAKTOWA SEKCJA KLUCZOWYCH ELEMENTÓW -->
+    <section class="highlights reveal">
+      <div class="hl-stat">
+        <div class="hl-stat-icon cyan">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18.178 8c5.096 0 5.096 8 0 8-5.095 0-7.133-8-12.739-8-4.585 0-4.585 8 0 8 5.606 0 7.644-8 12.74-8z"/>
+          </svg>
+        </div>
+        <div class="hl-stat-val">∞</div>
+        <div class="hl-stat-label">Nieskończony świat</div>
+        <div class="hl-stat-desc">Chunki generują się dynamicznie</div>
+      </div>
+
+      <div class="hl-sep"></div>
+
+      <div class="hl-stat">
+        <div class="hl-stat-icon purple">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+            <circle cx="12" cy="7" r="4"/>
+          </svg>
+        </div>
+        <div class="hl-stat-val">Twój</div>
+        <div class="hl-stat-label">Własny bohater</div>
+        <div class="hl-stat-desc">Kreator postaci i zapis konta</div>
+      </div>
+
+      <div class="hl-sep"></div>
+
+      <div class="hl-stat">
+        <div class="hl-stat-icon pink">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+        </div>
+        <div class="hl-stat-val">Bossy</div>
+        <div class="hl-stat-label">Pradawni wrogowie</div>
+        <div class="hl-stat-desc">Epicka walka w głębinach</div>
+      </div>
+    </section>
+    <!-- SEKCJA POBIERANIA NA DOLE STRONY (WERSJE + PLATFORMY Z PRAWDZIWYMI LOGAMI) -->
+    <section id="download" class="download-section reveal">
+      <div class="ac-card dl-card dl-inline-card">
+        <div class="cc-corner tl"></div><div class="cc-corner tr"></div>
+        <div class="cc-corner bl"></div><div class="cc-corner br"></div>
+
+        <div class="ac-header">
+          <div class="ac-title">POBIERZ DELVERIA</div>
+          <div class="ac-subtitle">Wybierz wersję gry oraz swoją platformę</div>
+        </div>
+
+        <div class="dl-section-label">WERSJA GRY</div>
+        <div class="dl-versions" id="dl-versions">
+          <button type="button" class="dl-ver-btn active" data-version="1.0.2">
+            <div class="dl-ver-top">
+              <span class="dl-ver-name">v1.0.2 — Nieskończony Świat</span>
+              <span class="dl-ver-badge">NAJNOWSZA</span>
+            </div>
+            <div class="dl-ver-desc">Chunki bez końca, ulepszone jaskinie, nowy system kont i autozapis.</div>
+          </button>
+
+          <button type="button" class="dl-ver-btn" data-version="1.0.0">
+            <div class="dl-ver-top">
+              <span class="dl-ver-name">v1.0.0 — Edycja Klasyczna</span>
+              <span class="dl-ver-badge muted">ARCHIWUM</span>
+            </div>
+            <div class="dl-ver-desc">Pierwsze wydanie Delverii ze standardową mapą.</div>
+          </button>
+        </div>
+
+        <div class="dl-section-label">WYBIERZ PLATFORMĘ</div>
+        <div class="dl-platforms">
+          <a href="/Delveria-Installer.exe" download="Delveria-Installer.exe" class="dl-plat-row" data-plat="win">
+            <div class="dl-plat-logo dl-logo-win">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-label="Windows">
+                <path d="M0 3.449L9.75 2.1v9.451H0m10.949-9.602L24 0v11.4H10.949M0 12.6h9.75v9.451L0 20.699M10.949 12.6H24V24l-12.9-1.801"/>
+              </svg>
+            </div>
+            <div class="dl-plat-info">
+              <div class="dl-plat-name">Microsoft Windows</div>
+              <div class="dl-plat-meta">Windows 10 / 11 (64-bit) • Delveria-Installer.exe</div>
+            </div>
+            <span class="dl-plat-cta">POBIERZ ⬇</span>
+          </a>
+
+          <button type="button" class="dl-plat-row" data-plat="linux">
+            <div class="dl-plat-logo dl-logo-linux">
+              <svg viewBox="0 0 24 24" width="26" height="26" aria-label="Linux">
+                <path fill="#f8fafc" d="M12 1.5c-2.6 0-4.2 2-4.2 5 0 1.4.4 2.8.2 3.7-.3 1.2-2.2 3.2-2.5 5.4-.2 1.3.3 2.5 1.1 3.3-.6.4-1.1 1-.9 1.6.2.8 1.4 1.1 2.7.9 1-.2 1.8-.6 2.3-1.1.4.1.9.2 1.3.2s.9-.1 1.3-.2c.5.5 1.3.9 2.3 1.1 1.3.2 2.5-.1 2.7-.9.2-.6-.3-1.2-.9-1.6.8-.8 1.3-2 1.1-3.3-.3-2.2-2.2-4.2-2.5-5.4-.2-.9.2-2.3.2-3.7 0-3-1.6-5-4.2-5z"/>
+                <circle cx="10.3" cy="5.7" r="0.85" fill="#0f172a"/>
+                <circle cx="13.7" cy="5.7" r="0.85" fill="#0f172a"/>
+                <path fill="#f59e0b" d="M10.2 7.5c.6-.4 1.2-.5 1.8-.5s1.2.1 1.8.5c.4.3.2.8-.3 1.1-.5.3-1.1.6-1.5.6s-1-.3-1.5-.6c-.5-.3-.7-.8-.3-1.1z"/>
+                <path fill="#f59e0b" d="M6.4 19.6c-.8.4-1.2 1-.9 1.5.3.6 1.5.8 2.6.5.9-.2 1.5-.7 1.7-1.1-.7-.5-2.1-1.2-3.4-.9zm11.2 0c-1.3-.3-2.7.4-3.4.9.2.4.8.9 1.7 1.1 1.1.3 2.3.1 2.6-.5.3-.5-.1-1.1-.9-1.5z"/>
+              </svg>
+            </div>
+            <div class="dl-plat-info">
+              <div class="dl-plat-name">Linux</div>
+              <div class="dl-plat-meta">Ubuntu / Debian / Arch • .AppImage</div>
+            </div>
+            <span class="dl-plat-cta secondary">WKRÓTCE</span>
+          </button>
+
+          <button type="button" class="dl-plat-row" data-plat="ios">
+            <div class="dl-plat-logo dl-logo-ios">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-label="Apple iOS">
+                <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.32c.67-.81 1.12-1.94 1-3.07-.96.04-2.13.64-2.82 1.45-.61.7-.14 1.85-.02 2.97 1.07.08 2.17-.54 2.84-1.35z"/>
+              </svg>
+            </div>
+            <div class="dl-plat-info">
+              <div class="dl-plat-name">Apple iOS</div>
+              <div class="dl-plat-meta">iPhone / iPad (iOS 15+) • TestFlight</div>
+            </div>
+            <span class="dl-plat-cta secondary">WKRÓTCE</span>
+          </button>
+        </div>
+
+        <div class="ac-msg" id="dl-msg"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>DELVERIA • v1.0</span>
+    <span>© 2026 Delveria</span>
+  </footer>
+
+  <!-- MODAL KONTA DELVERIA -->
+  <div id="account-modal" class="ac-root hidden" role="dialog" aria-modal="true">
+    <div class="ac-card">
+      <div class="cc-corner tl"></div><div class="cc-corner tr"></div>
+      <div class="cc-corner bl"></div><div class="cc-corner br"></div>
+
+      <button type="button" class="ac-close" id="ac-close-btn">✕</button>
+
+      <div class="ac-header">
+        <div class="ac-title">KONTO DELVERIA</div>
+        <div class="ac-subtitle" id="ac-subtitle">Zaloguj się swoim loginem i hasłem z gry Delveria</div>
+      </div>
+
+      <!-- Widok po zalogowaniu -->
+      <div id="ac-logged-view" class="hidden">
+        <div class="ac-profile-box">
+          <div class="ac-avatar" id="ac-avatar-letter">D</div>
+          <div>
+            <div class="ac-profile-name" id="ac-profile-name">Gracz</div>
+            <div class="ac-profile-status">● Konto aktywne</div>
+          </div>
+        </div>
+
+        <div class="ac-worlds-box">
+          <div class="ac-label">Twoje światy:</div>
+          <div id="ac-worlds-list" class="ac-worlds-list"></div>
+        </div>
+
+        <div class="ac-sync-row">
+          <label class="ac-sync-btn" for="db-import-input">📂 Importuj bazę z gry (delveria_db.json)</label>
+          <input type="file" id="db-import-input" accept=".json" class="hidden" />
+        </div>
+
+        <button type="button" class="ac-logout" id="ac-logout-btn">Wyloguj się</button>
+      </div>
+
+      <!-- Widok logowania / rejestracji -->
+      <form id="ac-auth-form" autocomplete="off">
+        <div class="ac-tabs">
+          <button type="button" class="ac-tab active" id="tab-login">Logowanie</button>
+          <button type="button" class="ac-tab" id="tab-register">Tworzenie konta</button>
+        </div>
+
+        <div class="ac-field">
+          <label class="ac-label" for="ac-login-input">Login</label>
+          <input type="text" id="ac-login-input" class="ac-input" placeholder="Wpisz login (min. 4 znaki)..." maxlength="20" required />
+        </div>
+
+        <div class="ac-field">
+          <label class="ac-label" for="ac-pass-input">Hasło</label>
+          <div class="ac-pass-wrap">
+            <input type="password" id="ac-pass-input" class="ac-input ac-input-pass" placeholder="Min. 5 znaków + cyfra..." maxlength="64" required />
+            <button type="button" class="ac-eye-btn" data-target="ac-pass-input" title="Pokaż / ukryj hasło">👁</button>
+          </div>
+        </div>
+
+        <div class="ac-field hidden" id="ac-pass2-field">
+          <label class="ac-label" for="ac-pass2-input">Powtórz hasło</label>
+          <div class="ac-pass-wrap">
+            <input type="password" id="ac-pass2-input" class="ac-input ac-input-pass" placeholder="Wpisz ponownie hasło..." maxlength="64" />
+            <button type="button" class="ac-eye-btn" data-target="ac-pass2-input" title="Pokaż / ukryj hasło">👁</button>
+          </div>
+        </div>
+
+        <div class="ac-msg" id="ac-msg"></div>
+
+        <button type="submit" class="ac-submit" id="ac-submit-btn">ZALOGUJ SIĘ →</button>
+
+        <div class="ac-sync-row">
+          <label class="ac-sync-btn" for="db-import-input-guest">📂 Masz konto w grze? Wczytaj delveria_db.json</label>
+          <input type="file" id="db-import-input-guest" accept=".json" class="hidden" />
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

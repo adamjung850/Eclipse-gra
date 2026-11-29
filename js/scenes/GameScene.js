@@ -258,6 +258,11 @@ export class GameScene extends Phaser.Scene {
             const isPlaying = this.sounds.toggleMusic();
             this.showWorldFloatingText(this.player.x, this.player.y - 25, isPlaying ? '🎵 Muzyka: WŁĄCZONA' : '🔇 Muzyka: WYŁĄCZONA', isPlaying ? '#38bdf8' : '#94a3b8');
         };
+        this.inputManager.onToggleMap = () => {
+            const uiScene = this.scene.get('UIScene');
+            if (uiScene)
+                uiScene.toggleMapModal(this.worldManager, this.player);
+        };
         // Auto-start music on first player interaction
         this.input.once('pointerdown', () => {
             this.sounds.startMusic();
@@ -513,24 +518,29 @@ export class GameScene extends Phaser.Scene {
             Boolean(uiScene?.isPauseMenuOpen) ||
             this.cursorManager?.isUIHovered() ||
             this.cursorManager?.isItemHeld();
-        if (this.input.activePointer.isDown && !this.isIntroCameraMoving && this.inputLockTimer <= 0 && !isUiBlockingWorld) {
+        if ((this.input.activePointer.leftButtonDown() || this.input.activePointer.rightButtonDown()) && !this.isIntroCameraMoving && this.inputLockTimer <= 0 && !isUiBlockingWorld) {
             const selectedItem = this.player.getSelectedItem();
             if (selectedItem?.id === 'vormak_totem') {
-                this.useVormakTotem();
+                if (this.input.activePointer.leftButtonDown())
+                    this.useVormakTotem();
             }
             else {
                 const isWeapon = selectedItem?.category === ItemCategory.WEAPON;
                 const aimingAtEnemy = this.combatSystem.isPointerOverEnemy(this.input.activePointer);
-                if (isWeapon || aimingAtEnemy) {
-                    // Weapon attack or clicking directly on an enemy (including bare fist!) takes priority
-                    this.combatSystem.handlePlayerAttack(time, this.input.activePointer);
+                if (this.input.activePointer.rightButtonDown()) {
+                    // PPM: tylko stawianie bloków
+                    this.miningSystem.update(time, delta, this.input.activePointer);
                 }
                 else {
-                    // Otherwise attempt mining/placement
-                    const didMine = this.miningSystem.update(time, delta, this.input.activePointer);
-                    // If not targeting a mineable/placeable tile, allow swinging tool or punching with bare hand!
-                    if (!didMine) {
+                    // LMB: walka lub kopanie
+                    if (isWeapon || aimingAtEnemy) {
                         this.combatSystem.handlePlayerAttack(time, this.input.activePointer);
+                    }
+                    else {
+                        const didMine = this.miningSystem.update(time, delta, this.input.activePointer);
+                        if (!didMine) {
+                            this.combatSystem.handlePlayerAttack(time, this.input.activePointer);
+                        }
                     }
                 }
             }

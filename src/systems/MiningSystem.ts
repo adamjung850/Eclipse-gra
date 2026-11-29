@@ -77,22 +77,25 @@ export class MiningSystem {
 
     let handled = false;
 
-    // Handle Active Click (LMB)
-    if (pointer.isDown && inReach) {
+    // LMB = kopanie bloków, PPM = stawianie bloków
+    const lmbDown = pointer.leftButtonDown();
+    const rmbDown = pointer.rightButtonDown();
+
+    if (inReach && (lmbDown || rmbDown)) {
       const blockId = this.worldManager.getBlock(tileX, tileY);
       const selectedItem = this.player.getSelectedItem();
 
-      if (blockId !== BlockId.AIR && blockId !== BlockId.BEDROCK) {
-        // Mining Mode
+      if (lmbDown && blockId !== BlockId.AIR && blockId !== BlockId.BEDROCK) {
+        // LMB: Kopanie
         this.handleMining(time, tileX, tileY, blockId, selectedItem);
         handled = true;
-      } else if (blockId === BlockId.AIR && selectedItem && selectedItem.isPlaceable && selectedItem.placeBlockId) {
-        // Building Mode
+      } else if (rmbDown && blockId === BlockId.AIR && selectedItem && selectedItem.isPlaceable && selectedItem.placeBlockId) {
+        // PPM: Stawianie
         this.handlePlacement(time, tileX, tileY, selectedItem);
         handled = true;
       }
     } else {
-      // Released or out of reach
+      // Brak kliknięcia lub poza zasięgiem — reset postępu kopania
       if (this.currentMiningTile) {
         this.worldManager.clearDamage(this.currentMiningTile.x, this.currentMiningTile.y);
         this.currentMiningTile = null;

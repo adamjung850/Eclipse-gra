@@ -232,6 +232,29 @@ const drawAnvil = (ctx: CanvasRenderingContext2D): void => {
   fill(ctx, '#7b859e', 0, 8, 2, 1);
 };
 
+const drawArmorerTable = (ctx: CanvasRenderingContext2D): void => {
+  fill(ctx, '#4f3419', 3, 13, 3, 9);
+  fill(ctx, '#4f3419', 18, 13, 3, 9);
+  fill(ctx, '#6d4522', 4, 13, 1, 9);
+  fill(ctx, '#6d4522', 19, 13, 1, 9);
+  fill(ctx, '#4f3419', 6, 18, 12, 2);
+
+  fill(ctx, '#7b4d27', 1, 9, 22, 5);
+  fill(ctx, '#b07f45', 1, 9, 22, 2);
+  fill(ctx, '#462c16', 1, 13, 22, 1);
+
+  fill(ctx, '#8f3b18', 5, 4, 3, 5);
+  fill(ctx, '#8f3b18', 16, 4, 3, 5);
+  fill(ctx, '#d97441', 6, 1, 12, 8);
+  fill(ctx, '#d97441', 5, 4, 2, 4);
+  fill(ctx, '#d97441', 17, 4, 2, 4);
+  fill(ctx, '#f59a67', 7, 1, 10, 3);
+  fill(ctx, '#f59a67', 5, 4, 2, 1);
+  fill(ctx, '#f59a67', 17, 4, 2, 1);
+  fill(ctx, '#8f3b18', 6, 7, 12, 2);
+  fill(ctx, '#f7c9a6', 8, 2, 1, 1);
+};
+
 const drawIngot = (ctx: CanvasRenderingContext2D, shade: Shade): void => {
   fill(ctx, shade.light, 8, 8, 10, 1);
   fill(ctx, shade.light, 6, 9, 13, 1);
@@ -288,6 +311,7 @@ export class ItemIconRenderer {
     drawIcon('icon_workbench', (ctx) => drawWorkbench(ctx));
     drawIcon('icon_furnace', (ctx) => drawFurnace(ctx));
     drawIcon('icon_anvil', (ctx) => drawAnvil(ctx));
+    drawIcon('icon_armorer_table', (ctx) => drawArmorerTable(ctx));
 
     drawIcon('icon_copper_bar', (ctx) => drawIngot(ctx, MATERIALS.copper));
     drawIcon('icon_iron_bar', (ctx) => drawIngot(ctx, MATERIALS.iron));

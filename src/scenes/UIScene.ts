@@ -3569,4 +3569,134 @@ export class UIScene extends Phaser.Scene {
       },
     });
   }
+
+  // =========================================================================
+  // MAPA SWIATA (klawisz M)
+  // =========================================================================
+  private mapContainer: Phaser.GameObjects.Container | null = null;
+  public isMapOpen: boolean = false;
+
+  public toggleMapModal(worldManager: any, player: any): void {
+    if (this.isMapOpen) { this.closeMapModal(); } else { this.openMapModal(worldManager, player); }
+  }
+
+  private openMapModal(worldManager: any, player: any): void {
+    if (this.isMapOpen) return;
+    this.isMapOpen = true;
+    const W = this.scale.width;
+    const H = this.scale.height;
+    const panelW = Math.min(680, W - 40);
+    const panelH = Math.min(500, H - 60);
+    const panelX = (W - panelW) / 2;
+    const panelY = (H - panelH) / 2;
+    this.mapContainer = this.add.container(0, 0).setDepth(500);
+    const overlay = this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0.65).setInteractive();
+    overlay.on('pointerdown', () => this.closeMapModal());
+    this.mapContainer.add(overlay);
+    const panelGfx = this.add.graphics();
+    panelGfx.fillStyle(0x07091a, 0.97);
+    panelGfx.fillRoundedRect(panelX, panelY, panelW, panelH, 14);
+    panelGfx.lineStyle(1.5, 0x7c3aed, 0.9);
+    panelGfx.strokeRoundedRect(panelX, panelY, panelW, panelH, 14);
+    panelGfx.lineStyle(1, 0xa855f7, 0.3);
+    panelGfx.strokeRoundedRect(panelX + 3, panelY + 3, panelW - 6, panelH - 6, 12);
+    this.mapContainer.add(panelGfx);
+    const headerGfx = this.add.graphics();
+    headerGfx.fillStyle(0x0d0a2e, 1);
+    headerGfx.fillRoundedRect(panelX, panelY, panelW, 44, { tl: 14, tr: 14, bl: 0, br: 0 });
+    headerGfx.lineStyle(1, 0x7c3aed, 0.5);
+    headerGfx.lineBetween(panelX, panelY + 44, panelX + panelW, panelY + 44);
+    this.mapContainer.add(headerGfx);
+    const title = this.add.text(panelX + 18, panelY + 13, '?  MAPA SWIATA', { fontFamily: 'Consolas, monospace', fontSize: '15px', color: '#c084fc', fontStyle: 'bold' });
+    this.mapContainer.add(title);
+    const hint = this.add.text(panelX + panelW - 16, panelY + 13, '[M] ZAMKNIJ', { fontFamily: 'Consolas, monospace', fontSize: '11px', color: '#475569' }).setOrigin(1, 0);
+    this.mapContainer.add(hint);
+    const mapPad = 16;
+    const mapX = panelX + mapPad;
+    const mapY = panelY + 44 + mapPad;
+    const mapW = panelW - mapPad * 2;
+    const mapH = panelH - 44 - mapPad * 2 - 32;
+    const rt = this.add.renderTexture(mapX, mapY, mapW, mapH).setOrigin(0, 0);
+    this.mapContainer.add(rt);
+    this.drawWorldMap(rt, worldManager, player, mapW, mapH);
+    const legendY = panelY + panelH - 28;
+    const legendItems = [
+      { col: 0x4ade80, label: 'Trawa' }, { col: 0x78350f, label: 'Ziemia' },
+      { col: 0x6b7280, label: 'Kamien' }, { col: 0xe0f2fe, label: 'Snieg' },
+      { col: 0xd97706, label: 'Piasek' }, { col: 0x38bdf8, label: 'Diament' },
+      { col: 0x7c3aed, label: 'Krysztaly' }, { col: 0xff4444, label: 'Ty' },
+    ];
+    let lx = panelX + 14;
+    for (const item of legendItems) {
+      const dot = this.add.graphics();
+      dot.fillStyle(item.col, 1);
+      dot.fillRect(lx, legendY + 4, 8, 8);
+      this.mapContainer.add(dot);
+      const lbl = this.add.text(lx + 11, legendY + 2, item.label, { fontFamily: 'Consolas, monospace', fontSize: '10px', color: '#94a3b8' });
+      this.mapContainer.add(lbl);
+      lx += lbl.width + 22;
+    }
+  }
+
+  private drawWorldMap(rt: Phaser.GameObjects.RenderTexture, worldManager: any, player: any, mapW: number, mapH: number): void {
+    const CHUNK_W = 32;
+    const WORLD_H = 240;
+    const chunks: Map<number, any> = worldManager.chunks;
+    if (!chunks || chunks.size === 0) return;
+    const chunkIndices = Array.from(chunks.keys()) as number[];
+    const minCI = Math.min(...chunkIndices);
+    const maxCI = Math.max(...chunkIndices);
+    const totalTilesX = (maxCI - minCI + 1) * CHUNK_W;
+    const pxX = mapW / totalTilesX;
+    const pxY = mapH / WORLD_H;
+    const tpx = Math.max(1, Math.ceil(pxX));
+    const tpy = Math.max(1, Math.ceil(pxY));
+    const BC: Record<number, number> = {
+      0: 0x060818, 1: 0x4b5563, 2: 0x065f46, 3: 0x78350f, 4: 0x1c1917,
+      5: 0x374151, 6: 0x92400e, 7: 0x14532d, 8: 0xd97706, 9: 0xe0f2fe,
+      10: 0x0ea5e9, 11: 0x92400e, 12: 0x451a03, 13: 0x7c3aed, 14: 0xfbbf24,
+      15: 0x374151, 16: 0x1e1b4b, 17: 0x44403c, 18: 0x92523e, 19: 0xfbbf24,
+      20: 0x38bdf8, 21: 0x7c3aed, 22: 0x7c2d12, 23: 0x1e3a5f,
+    };
+    const gfx = this.add.graphics();
+    for (const [ci, chunk] of chunks.entries()) {
+      const fg: number[][] = chunk.foreground;
+      if (!fg) continue;
+      const baseX = (ci - minCI) * CHUNK_W;
+      for (let lx2 = 0; lx2 < CHUNK_W; lx2++) {
+        const col = fg[lx2];
+        if (!col) continue;
+        let firstSolid = WORLD_H;
+        for (let y = 0; y < WORLD_H; y++) { if (col[y] && col[y] !== 0) { firstSolid = y; break; } }
+        for (let y = 0; y < WORLD_H; y++) {
+          const bid: number = col[y] ?? 0;
+          let color: number;
+          if (y < firstSolid) { color = y < 10 ? 0x060818 : y < 30 ? 0x09102e : 0x0a0d20; }
+          else { color = BC[bid] ?? 0x374151; }
+          gfx.fillStyle(color, 1);
+          gfx.fillRect(Math.round((baseX + lx2) * pxX), Math.round(y * pxY), tpx, tpy);
+        }
+      }
+    }
+    rt.draw(gfx, 0, 0);
+    gfx.destroy();
+    const playerTileX = Math.floor(player.x / 24);
+    const playerTileY = Math.floor(player.y / 24);
+    const markerX = (playerTileX - minCI * CHUNK_W) * pxX;
+    const markerY = playerTileY * pxY;
+    const mg = this.add.graphics();
+    mg.lineStyle(2, 0xff4444, 0.6); mg.strokeCircle(markerX, markerY, 7);
+    mg.fillStyle(0xff4444, 1); mg.fillCircle(markerX, markerY, 3.5);
+    mg.lineStyle(1.5, 0xff4444, 0.9);
+    mg.lineBetween(markerX - 11, markerY, markerX + 11, markerY);
+    mg.lineBetween(markerX, markerY - 11, markerX, markerY + 11);
+    rt.draw(mg, 0, 0);
+    mg.destroy();
+  }
+
+  private closeMapModal(): void {
+    if (!this.isMapOpen) return;
+    this.isMapOpen = false;
+    if (this.mapContainer) { this.mapContainer.destroy(); this.mapContainer = null; }
+  }
 }

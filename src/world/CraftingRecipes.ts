@@ -77,6 +77,14 @@ export const CRAFTING_RECIPES: CraftingRecipe[] = [
     ingredients: [{ itemId: 'stone', count: 20 }, { itemId: 'coal', count: 4 }]
   },
   {
+    id: 'armorer_table',
+    resultItemId: 'armorer_table_item',
+    resultCount: 1,
+    station: CraftingStation.WORKBENCH,
+    category: 'blocks',
+    ingredients: [{ itemId: 'plank', count: 10 }, { itemId: 'copper_ore', count: 6 }]
+  },
+  {
     id: 'copper_sword',
     resultItemId: 'copper_sword',
     resultCount: 1,
@@ -234,7 +242,7 @@ export const CRAFTING_RECIPES: CraftingRecipe[] = [
     id: 'diamond_chestplate',
     resultItemId: 'diamond_chestplate',
     resultCount: 1,
-    station: CraftingStation.ANVIL,
+    station: CraftingStation.ARMORER_TABLE,
     category: 'armor',
     ingredients: [{ itemId: 'diamond', count: 8 }]
   },
@@ -246,11 +254,12 @@ export const CRAFTING_RECIPES: CraftingRecipe[] = [
     category: 'armor',
     ingredients: [{ itemId: 'diamond', count: 4 }, { itemId: 'gold_bar', count: 2 }]
   },
+  // --- ARMORER'S TABLE (Station: ARMORER_TABLE) — pancerze ---
   {
     id: 'copper_helmet',
     resultItemId: 'copper_helmet',
     resultCount: 1,
-    station: CraftingStation.ANVIL,
+    station: CraftingStation.ARMORER_TABLE,
     category: 'armor',
     ingredients: [{ itemId: 'copper_bar', count: 5 }]
   },
@@ -258,7 +267,7 @@ export const CRAFTING_RECIPES: CraftingRecipe[] = [
     id: 'copper_chestplate',
     resultItemId: 'copper_chestplate',
     resultCount: 1,
-    station: CraftingStation.ANVIL,
+    station: CraftingStation.ARMORER_TABLE,
     category: 'armor',
     ingredients: [{ itemId: 'copper_bar', count: 8 }]
   },
@@ -266,7 +275,7 @@ export const CRAFTING_RECIPES: CraftingRecipe[] = [
     id: 'copper_leggings',
     resultItemId: 'copper_leggings',
     resultCount: 1,
-    station: CraftingStation.ANVIL,
+    station: CraftingStation.ARMORER_TABLE,
     category: 'armor',
     ingredients: [{ itemId: 'copper_bar', count: 7 }]
   },
@@ -274,7 +283,7 @@ export const CRAFTING_RECIPES: CraftingRecipe[] = [
     id: 'copper_boots',
     resultItemId: 'copper_boots',
     resultCount: 1,
-    station: CraftingStation.ANVIL,
+    station: CraftingStation.ARMORER_TABLE,
     category: 'armor',
     ingredients: [{ itemId: 'copper_bar', count: 4 }]
   },
@@ -282,7 +291,7 @@ export const CRAFTING_RECIPES: CraftingRecipe[] = [
     id: 'iron_helmet',
     resultItemId: 'iron_helmet',
     resultCount: 1,
-    station: CraftingStation.ANVIL,
+    station: CraftingStation.ARMORER_TABLE,
     category: 'armor',
     ingredients: [{ itemId: 'iron_bar', count: 6 }]
   },
@@ -290,7 +299,7 @@ export const CRAFTING_RECIPES: CraftingRecipe[] = [
     id: 'iron_chestplate',
     resultItemId: 'iron_chestplate',
     resultCount: 1,
-    station: CraftingStation.ANVIL,
+    station: CraftingStation.ARMORER_TABLE,
     category: 'armor',
     ingredients: [{ itemId: 'iron_bar', count: 10 }]
   },
@@ -298,7 +307,7 @@ export const CRAFTING_RECIPES: CraftingRecipe[] = [
     id: 'iron_leggings',
     resultItemId: 'iron_leggings',
     resultCount: 1,
-    station: CraftingStation.ANVIL,
+    station: CraftingStation.ARMORER_TABLE,
     category: 'armor',
     ingredients: [{ itemId: 'iron_bar', count: 8 }]
   },
@@ -306,9 +315,33 @@ export const CRAFTING_RECIPES: CraftingRecipe[] = [
     id: 'iron_boots',
     resultItemId: 'iron_boots',
     resultCount: 1,
-    station: CraftingStation.ANVIL,
+    station: CraftingStation.ARMORER_TABLE,
     category: 'armor',
     ingredients: [{ itemId: 'iron_bar', count: 5 }]
+  },
+  {
+    id: 'diamond_helmet',
+    resultItemId: 'diamond_helmet',
+    resultCount: 1,
+    station: CraftingStation.ARMORER_TABLE,
+    category: 'armor',
+    ingredients: [{ itemId: 'diamond', count: 5 }]
+  },
+  {
+    id: 'diamond_leggings',
+    resultItemId: 'diamond_leggings',
+    resultCount: 1,
+    station: CraftingStation.ARMORER_TABLE,
+    category: 'armor',
+    ingredients: [{ itemId: 'diamond', count: 7 }]
+  },
+  {
+    id: 'diamond_boots',
+    resultItemId: 'diamond_boots',
+    resultCount: 1,
+    station: CraftingStation.ARMORER_TABLE,
+    category: 'armor',
+    ingredients: [{ itemId: 'diamond', count: 4 }]
   },
   {
     id: 'miner_charm',

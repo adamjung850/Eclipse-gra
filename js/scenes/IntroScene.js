@@ -1,4 +1,5 @@
 import { getBinaryCrystalMesh } from '../textures/BinaryCrystal3D.js';
+import { SoundSynthesizer } from '../systems/SoundSynthesizer.js';
 /**
  * Filmowe intro "Delveria" (zoptymalizowane pod stałe 60 FPS):
  * 1. Czyste czarne tło (bez napisów)
@@ -37,6 +38,7 @@ export class IntroScene extends Phaser.Scene {
     currentScale = 0.04;
     gameLaunched = false;
     finished = false;
+    sounds = new SoundSynthesizer();
     constructor() {
         super('IntroScene');
     }
@@ -50,6 +52,12 @@ export class IntroScene extends Phaser.Scene {
         this.gameLaunched = false;
         this.finished = false;
         this.dustParticles = [];
+        // Filmowa muzyka intra (cicha, narastająca) + odblokowanie audio po geście
+        this.sounds.setMusicMode('intro');
+        this.sounds.setMusicVolume(this.readMusicVolume());
+        this.sounds.startMusic();
+        this.input.on('pointerdown', () => this.sounds.unlock());
+        this.input.keyboard?.on('keydown', () => this.sounds.unlock());
         const uiOverlay = document.getElementById('ui-overlay');
         if (uiOverlay)
             uiOverlay.style.display = 'none';
@@ -90,11 +98,17 @@ export class IntroScene extends Phaser.Scene {
         this.scale.on('resize', this.handleResize, this);
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
             this.scale.off('resize', this.handleResize, this);
+            this.sounds.stopMusic();
         });
         this.input.once('pointerdown', () => this.skipToZoom());
         this.input.keyboard?.once('keydown-SPACE', () => this.skipToZoom());
         this.input.keyboard?.once('keydown-ENTER', () => this.skipToZoom());
         this.input.keyboard?.once('keydown-ESC', () => this.skipToZoom());
+    }
+    readMusicVolume() {
+        const raw = localStorage.getItem('delveria_vol_music');
+        const parsed = raw !== null ? parseFloat(raw) : NaN;
+        return Number.isFinite(parsed) ? Phaser.Math.Clamp(parsed, 0, 1) : 0.8;
     }
     handleResize(gameSize) {
         const W = gameSize.width;
@@ -136,6 +150,7 @@ export class IntroScene extends Phaser.Scene {
             if (this.elapsed >= 2250) {
                 this.phase = 'zoom';
                 this.phaseTimer = 0;
+                this.sounds.play('intro_swell');
             }
             return;
         }
@@ -151,6 +166,7 @@ export class IntroScene extends Phaser.Scene {
             if (zp >= 1) {
                 this.phase = 'dissolve';
                 this.phaseTimer = 0;
+                this.sounds.play('intro_shatter');
                 this.renderBinaryCrystal(rotY, tiltX, this.currentScale, 1.0, time, true);
             }
             return;
@@ -166,6 +182,7 @@ export class IntroScene extends Phaser.Scene {
             if (dp >= 1) {
                 this.phase = 'reveal';
                 this.phaseTimer = 0;
+                this.sounds.play('intro_chime');
             }
             return;
         }
@@ -185,12 +202,15 @@ export class IntroScene extends Phaser.Scene {
         if (this.phase === 'bloom') {
             this.phase = 'zoom';
             this.phaseTimer = 0;
+            this.sounds.play('intro_swell');
         }
     }
     launchGameInBackground() {
         if (this.gameLaunched)
             return;
         this.gameLaunched = true;
+        // Oddajemy scenę menu — jego motyw przejmuje pałeczkę bez nakładania się na intro
+        this.sounds.stopMusic();
         this.scene.launch('MainMenuScene');
         this.scene.bringToTop('IntroScene');
     }
@@ -198,6 +218,7 @@ export class IntroScene extends Phaser.Scene {
         if (this.finished)
             return;
         this.finished = true;
+        this.sounds.stopMusic();
         if (!this.gameLaunched) {
             this.launchGameInBackground();
         }

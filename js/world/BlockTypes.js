@@ -322,6 +322,20 @@ export const BLOCK_DEFINITIONS = {
         particleColor: 0x5a5e66,
         soundType: 'metal'
     },
+    [BlockId.ARMORER_TABLE]: {
+        id: BlockId.ARMORER_TABLE,
+        name: 'Stół Płatnerski',
+        hardness: 45,
+        isSolid: true,
+        isTransparent: true,
+        isStation: CraftingStation.ARMORER_TABLE,
+        dropItemId: 'armorer_table_item',
+        dropMin: 1,
+        dropMax: 1,
+        color: 0x7a5632,
+        particleColor: 0xa17a4d,
+        soundType: 'wood'
+    },
     [BlockId.SAPLING]: {
         id: BlockId.SAPLING,
         name: 'Młoda Sadzonka',

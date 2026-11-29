@@ -16,6 +16,7 @@
 import { CharacterRenderer } from '../textures/CharacterRenderer.js';
 import { loadSavedCharacterConfig } from '../types/CharacterConfig.js';
 import { BlockId } from '../types/index.js';
+import { SoundSynthesizer } from '../systems/SoundSynthesizer.js';
 
 interface MenuMote {
   rect: Phaser.GameObjects.Rectangle;
@@ -64,13 +65,17 @@ export class MainMenuScene extends Phaser.Scene {
   private static readonly LIVE_COLS = 64;
   private static readonly LIVE_ROWS = 64;
 
-  /** Gotowe tła profilu (nazwa + gradient) do wyboru w panelu konta. */
-  private static readonly PROFILE_BANNERS: { id: string; name: string; gradient: string }[] = [
+  /**
+   * Gotowe tła profilu (nazwa + gradient) do wyboru w panelu konta.
+   * Tło oznaczone `secret` odblokowuje easter egg (Ukryta Komnata) w menu głównym.
+   */
+  private static readonly PROFILE_BANNERS: { id: string; name: string; gradient: string; secret?: boolean }[] = [
     { id: 'abyss', name: 'Otchłań', gradient: 'linear-gradient(135deg, #042f4b 0%, #0e7490 48%, #7dd3fc 100%)' },
     { id: 'ember', name: 'Kuźnia', gradient: 'linear-gradient(135deg, #2a0b0b 0%, #9a3412 48%, #fbbf24 100%)' },
     { id: 'frost', name: 'Szczyt', gradient: 'linear-gradient(135deg, #0f172a 0%, #1d4ed8 48%, #e0f2fe 100%)' },
     { id: 'grove', name: 'Bór', gradient: 'linear-gradient(135deg, #052e16 0%, #15803d 48%, #bef264 100%)' },
     { id: 'void', name: 'Pustka', gradient: 'linear-gradient(135deg, #1e1b4b 0%, #6d28d9 48%, #f0abfc 100%)' },
+    { id: 'komnata', name: 'Ukryta Komnata', gradient: 'linear-gradient(135deg, #050507 0%, #1c1917 34%, #92400e 70%, #fbbf24 100%)', secret: true },
   ];
   private static readonly LIVE_CELL = 6;
   private static readonly LIVE_SIZE = MainMenuScene.LIVE_COLS * MainMenuScene.LIVE_CELL;
@@ -126,6 +131,13 @@ export class MainMenuScene extends Phaser.Scene {
   private shimmerProgress: number = -0.2;
 
   // Ustawienia
+  // Easter egg: wpisanie "delveria" otwiera Ukrytą Komnatę
+  private static readonly SECRET_KEY = 'delveria_secret_room';
+  private static readonly SECRET_WORD = 'delveria';
+  private secretBuffer: string = '';
+  private secretMark: Phaser.GameObjects.Text | null = null;
+  private secretBanner: Phaser.GameObjects.Container | null = null;
+
   private optMasterVol: number = 1.0; // 0..1
   private optMusicVol: number = 0.8;  // 0..1
   private optSfxVol: number = 1.0;    // 0..1
@@ -134,6 +146,7 @@ export class MainMenuScene extends Phaser.Scene {
   private optControlsHud: boolean = true;
   private optFps: FpsOption = '60';
   private keybinds: Record<KeybindAction, string> = { ...DEFAULT_KEYBINDS };
+  private sounds = new SoundSynthesizer();
 
   private scrollProgress: number = 0;
   private scrollElapsed: number = 0;
@@ -159,9 +172,17 @@ export class MainMenuScene extends Phaser.Scene {
     this.buttons = [];
     this.settingsModal = null;
     this.listeningKeyAction = null;
+    this.secretBuffer = '';
+    this.secretMark = null;
+    this.secretBanner = null;
     this.scrollProgress = 0;
     this.scrollElapsed = 0;
     this.loadSettings();
+
+    // Muzyka menu — rusza od razu, a po pierwszym geście gracza odblokowuje AudioContext
+    this.sounds.setMusicVolume(this.optMusicVol);
+    this.sounds.setMusicMode('menu');
+    this.sounds.startMusic();
 
     const uiOverlay = document.getElementById('ui-overlay');
     if (uiOverlay) uiOverlay.style.display = 'none';
@@ -241,6 +262,8 @@ export class MainMenuScene extends Phaser.Scene {
       strokeThickness: 3,
     }).setOrigin(0, 1).setDepth(10);
 
+    this.setupSecretRoom();
+
     // Średni obracający się kryształ ładowania w prawym dolnym rogu
     this.loadingCrystalGlow = this.add.image(W - 76, H - 78, 'light_radial_mask')
       .setOrigin(0.5, 0.5)
@@ -268,6 +291,7 @@ export class MainMenuScene extends Phaser.Scene {
       this.cleanupModalListeners();
       this.closeAccountModal();
       this.closeWorldModal();
+      this.sounds.stopMusic();
     });
 
     this.input.keyboard?.on('keydown-ENTER', () => {
@@ -283,6 +307,137 @@ export class MainMenuScene extends Phaser.Scene {
       if (this.settingsModal && !this.listeningKeyAction) {
         this.closeSettingsModal();
       }
+    });
+  }
+
+  // ===========================================================================
+  // EASTER EGG — UKRYTA KOMNATA
+  // ===========================================================================
+
+  private isSecretUnlocked(): boolean {
+    try {
+      return localStorage.getItem(MainMenuScene.SECRET_KEY) === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  private setupSecretRoom(): void {
+    this.secretMark = this.add.text(16 + this.versionText.width + 10, this.scale.height - 14, '◆', {
+      fontFamily: 'Consolas, "Courier New", monospace',
+      fontSize: '12px',
+      color: '#fbbf24',
+      stroke: '#02040a',
+      strokeThickness: 3,
+    }).setOrigin(0, 1).setDepth(10).setVisible(this.isSecretUnlocked());
+
+    if (this.isSecretUnlocked()) this.applySecretTint();
+
+    this.input.keyboard?.on('keydown', this.handleSecretTyping, this);
+  }
+
+  private handleSecretTyping(event: KeyboardEvent): void {
+    if (this.isTransitioning || this.settingsModal || this.accountDomRoot || this.worldDomRoot) return;
+    const ch = (event.key || '').toLowerCase();
+    if (!/^[a-z]$/.test(ch)) {
+      this.secretBuffer = '';
+      return;
+    }
+    this.secretBuffer = (this.secretBuffer + ch).slice(-MainMenuScene.SECRET_WORD.length);
+    if (this.secretBuffer === MainMenuScene.SECRET_WORD) {
+      this.secretBuffer = '';
+      this.revealSecretRoom();
+    }
+  }
+
+  private applySecretTint(): void {
+    if (this.titleGlow) this.titleGlow.setTint(0xfbbf24);
+    if (this.titleSprite) this.titleSprite.setTint(0xfff1c2);
+    if (this.versionText) this.versionText.setColor('#a16207');
+  }
+
+  private revealSecretRoom(): void {
+    const W = this.scale.width;
+    const H = this.scale.height;
+    const firstTime = !this.isSecretUnlocked();
+    try {
+      localStorage.setItem(MainMenuScene.SECRET_KEY, '1');
+    } catch {
+      // brak dostępu do localStorage — sekret działa dalej, tylko się nie zapisze
+    }
+
+    this.sounds.play('level_up');
+    this.time.delayedCall(240, () => this.sounds.play('intro_chime'));
+
+    if (this.secretMark) this.secretMark.setVisible(true);
+    this.applySecretTint();
+
+    // 1. Ciepły błysk
+    const flash = this.add.rectangle(W / 2, H / 2, W * 2, H * 2, 0xfef3c7, 0.30).setDepth(95);
+    this.tweens.add({
+      targets: flash,
+      alpha: 0,
+      duration: 540,
+      ease: 'Sine.easeOut',
+      onComplete: () => flash.destroy(),
+    });
+
+    // 2. Deszcz światła wystrzelony z kryształu
+    for (let i = 0; i < 70; i++) {
+      const color = Phaser.Utils.Array.GetRandom([0x38bdf8, 0x7dd3fc, 0xc084fc, 0xfbbf24]);
+      const shard = this.add.rectangle(
+        W / 2 + Phaser.Math.Between(-140, 140),
+        H * 0.82,
+        Phaser.Math.Between(3, 6),
+        Phaser.Math.Between(3, 6),
+        color,
+        0.95
+      ).setDepth(94).setBlendMode(Phaser.BlendModes.ADD);
+
+      this.tweens.add({
+        targets: shard,
+        x: shard.x + Phaser.Math.Between(-260, 260),
+        y: Phaser.Math.Between(H * 0.10, H * 0.55),
+        alpha: 0,
+        angle: Phaser.Math.Between(-180, 180),
+        duration: Phaser.Math.Between(900, 1700),
+        ease: 'Cubic.easeOut',
+        onComplete: () => shard.destroy(),
+      });
+    }
+
+    // 3. Baner sekretu
+    this.secretBanner?.destroy();
+    const heading = this.add.text(0, 0, '◆  UKRYTA KOMNATA  ◆', {
+      fontFamily: 'Consolas, "Courier New", monospace',
+      fontSize: '18px',
+      fontStyle: 'bold',
+      color: '#fde68a',
+      stroke: '#02040a',
+      strokeThickness: 5,
+      letterSpacing: 3,
+    }).setOrigin(0.5, 0.5);
+    const subtitle = this.add.text(0, 24, 'Kryształ pamięta stare słowo. Drzwi pod menu są otwarte.', {
+      fontFamily: 'Consolas, "Courier New", monospace',
+      fontSize: '12px',
+      color: '#bae6fd',
+      stroke: '#02040a',
+      strokeThickness: 3,
+    }).setOrigin(0.5, 0.5);
+
+    const banner = this.add.container(W / 2, H * 0.30, [heading, subtitle]).setDepth(93).setAlpha(0);
+    this.secretBanner = banner;
+    this.tweens.add({ targets: banner, alpha: 1, y: H * 0.29, duration: 420, ease: 'Sine.easeOut' });
+    this.tweens.add({
+      targets: banner,
+      alpha: 0,
+      delay: firstTime ? 4200 : 2600,
+      duration: 600,
+      ease: 'Sine.easeIn',
+      onComplete: () => {
+        banner.destroy();
+        if (this.secretBanner === banner) this.secretBanner = null;
+      },
     });
   }
 
@@ -862,6 +1017,12 @@ export class MainMenuScene extends Phaser.Scene {
     const banner = document.createElement('div');
     banner.className = 'ac-profile-banner';
 
+    // Napis Ukrytej Komnaty — leży w tle banera, pod awatarem i nickiem
+    const secretWatermark = document.createElement('div');
+    secretWatermark.className = 'ac-profile-banner-secret';
+    secretWatermark.textContent = '◆ UKRYTA KOMNATA ◆';
+    secretWatermark.style.display = 'none';
+
     const avatarBox = document.createElement('div');
     avatarBox.className = 'ac-profile-avatar';
     const avatarImg = document.createElement('img');
@@ -890,16 +1051,24 @@ export class MainMenuScene extends Phaser.Scene {
       : 'nowy odkrywca';
     chips.append(loginChip, sinceChip);
     idBox.append(nameEl, chips);
-    banner.append(avatarBox, idBox);
+    banner.append(avatarBox, idBox, secretWatermark);
     card.appendChild(banner);
 
     const swatchButtons: HTMLButtonElement[] = [];
     const applyBanner = (id: string) => {
-      const theme = MainMenuScene.PROFILE_BANNERS.find((t) => t.id === id)
-        || MainMenuScene.PROFILE_BANNERS[0];
+      const picked = MainMenuScene.PROFILE_BANNERS.find((t) => t.id === id);
+      // Sekretne tło jest dostępne tylko po odkryciu Ukrytej Komnaty
+      const theme = picked && !(picked.secret && !this.isSecretUnlocked())
+        ? picked
+        : MainMenuScene.PROFILE_BANNERS[0];
       banner.style.background = theme.gradient;
+      banner.classList.toggle('secret', Boolean(theme.secret));
+      secretWatermark.style.display = theme.secret ? 'block' : 'none';
       swatchButtons.forEach((btn) => btn.classList.toggle('active', btn.dataset.banner === theme.id));
     };
+
+    const msgEl = document.createElement('div');
+    msgEl.className = 'ac-msg';
 
     // --- Statystyki ---
     const stats = document.createElement('div');
@@ -972,31 +1141,38 @@ export class MainMenuScene extends Phaser.Scene {
     themeGrid.className = 'ac-profile-themes';
     let selectedBanner = profile.bannerId;
     for (const theme of MainMenuScene.PROFILE_BANNERS) {
+      const locked = Boolean(theme.secret) && !this.isSecretUnlocked();
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'ac-theme';
+      btn.className = locked ? 'ac-theme secret locked' : (theme.secret ? 'ac-theme secret' : 'ac-theme');
       btn.dataset.banner = theme.id;
+      if (locked) btn.setAttribute('aria-disabled', 'true');
       const swatch = document.createElement('span');
       swatch.className = 'ac-theme-swatch';
       swatch.style.background = theme.gradient;
       const swatchName = document.createElement('span');
       swatchName.className = 'ac-theme-name';
-      swatchName.textContent = theme.name;
+      swatchName.textContent = locked ? '🔒 Ukryta Komnata' : theme.name;
       btn.append(swatch, swatchName);
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
+        if (locked) {
+          msgEl.classList.remove('ok');
+          msgEl.textContent = 'Zaklęte tło — wpisz w menu głównym sekretne słowo kryształu, by je odblokować.';
+          return;
+        }
         selectedBanner = theme.id;
         applyBanner(theme.id);
       });
       swatchButtons.push(btn);
       themeGrid.appendChild(btn);
     }
+    // Zapisane tło mogło zostać zablokowane (np. czyszczony schowek) — wracamy do domyślnego
+    if (selectedBanner === 'komnata' && !this.isSecretUnlocked()) selectedBanner = 'abyss';
     themeField.append(themeLbl, themeGrid);
     card.appendChild(themeField);
-    applyBanner(profile.bannerId);
+    applyBanner(selectedBanner);
 
-    const msgEl = document.createElement('div');
-    msgEl.className = 'ac-msg';
     card.appendChild(msgEl);
 
     const actions = document.createElement('div');
@@ -1771,6 +1947,7 @@ export class MainMenuScene extends Phaser.Scene {
 
     container.on('pointerover', () => {
       if (this.isTransitioning || this.settingsModal) return;
+      this.sounds.play('ui_hover');
       this.drawButtonBg(btn, true);
       label.setColor('#ffffff');
       ornaments.setAlpha(1);
@@ -1786,6 +1963,7 @@ export class MainMenuScene extends Phaser.Scene {
 
     container.on('pointerdown', () => {
       if (this.isTransitioning || this.settingsModal) return;
+      this.sounds.play('ui_click');
       onClick();
     });
 
@@ -2133,6 +2311,7 @@ export class MainMenuScene extends Phaser.Scene {
       });
       addSliderRow(1, 'Muzyka w tle', 'Głośność ścieżki dźwiękowej podczas gry', this.optMusicVol, (v) => {
         this.optMusicVol = v;
+        this.sounds.setMusicVolume(v);
         this.saveVal('delveria_vol_music', v.toFixed(2));
       });
       addSliderRow(2, 'Efekty dźwiękowe (SFX)', 'Kopanie, walka, boss i interfejs', this.optSfxVol, (v) => {

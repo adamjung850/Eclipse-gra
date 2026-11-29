@@ -9,8 +9,30 @@ export class SoundSynthesizer {
     nextStepTime = 0;
     musicStep = 0;
     musicMode = 'ambient';
+    userMusicVolume = 1;
+    unlockBound = false;
     constructor() {
         // AudioContext will be lazily initialized on first user interaction
+    }
+    /** Wznawia AudioContext po pierwszym geście gracza (polityka autoplay przeglądarki). */
+    unlock() {
+        this.initContext();
+        if (this.ctx && this.ctx.state === 'suspended') {
+            void this.ctx.resume();
+        }
+    }
+    bindUnlockListeners() {
+        if (this.unlockBound || typeof window === 'undefined')
+            return;
+        this.unlockBound = true;
+        const unlock = () => this.unlock();
+        window.addEventListener('pointerdown', unlock);
+        window.addEventListener('keydown', unlock);
+    }
+    /** Głośność muzyki z ustawień gry (0..1). */
+    setMusicVolume(volume) {
+        this.userMusicVolume = Math.max(0, Math.min(1, volume));
+        this.applyMusicGain();
     }
     initContext() {
         if (!this.ctx) {
@@ -25,6 +47,22 @@ export class SoundSynthesizer {
         if (this.ctx && this.ctx.state === 'suspended') {
             this.ctx.resume();
         }
+        this.bindUnlockListeners();
+    }
+    modeVolume() {
+        switch (this.musicMode) {
+            case 'boss': return 0.32;
+            case 'menu': return 0.11;
+            case 'intro': return 0.10;
+            case 'ambient':
+            default: return 0.08;
+        }
+    }
+    applyMusicGain() {
+        if (!this.musicGainNode || !this.ctx)
+            return;
+        const target = this.isMusicMuted ? 0 : this.modeVolume() * this.userMusicVolume;
+        this.musicGainNode.gain.setTargetAtTime(target, this.ctx.currentTime, 0.05);
     }
     play(type) {
         if (this.isMuted)
@@ -129,6 +167,34 @@ export class SoundSynthesizer {
                     this.playTone(t, 1.20, 58, 20, 'triangle', 0.58);
                     this.playNoise(t + 0.04, 0.95, 880, 80, 'bandpass', 0.45);
                     break;
+                case 'ui_hover':
+                    // Delikatny, szklany tik pod kursorem
+                    this.playTone(t, 0.04, 1180, 1480, 'sine', 0.06);
+                    break;
+                case 'ui_click':
+                    // Krystaliczny klik przycisku menu
+                    this.playTone(t, 0.06, 720, 520, 'triangle', 0.12);
+                    this.playTone(t + 0.02, 0.10, 1040, 1420, 'sine', 0.08);
+                    break;
+                case 'ui_back':
+                    this.playTone(t, 0.07, 520, 300, 'triangle', 0.10);
+                    break;
+                case 'intro_swell':
+                    // Narastająca fala przed zbliżeniem kryształu
+                    this.playTone(t, 0.9, 110, 440, 'sine', 0.10);
+                    this.playNoise(t, 0.9, 300, 2200, 'bandpass', 0.10);
+                    break;
+                case 'intro_shatter':
+                    // Kryształ rozpada się w pył
+                    this.playNoise(t, 0.05, 4200, 2600, 'highpass', 0.28);
+                    this.playNoise(t, 0.35, 1600, 180, 'bandpass', 0.20);
+                    this.playTone(t, 0.5, 880, 220, 'sine', 0.10);
+                    break;
+                case 'intro_chime':
+                    // Ciepły dzwon przy otwarciu świata
+                    this.playTone(t, 1.0, 659.3, 659.3, 'sine', 0.07);
+                    this.playTone(t + 0.04, 1.2, 987.8, 987.8, 'sine', 0.05);
+                    break;
                 case 'boss_warn':
                     // Ominous seismic heartbeat thuds and low dread pulse
                     this.playTone(t, 0.18, 52, 24, 'triangle', 0.55);
@@ -196,6 +262,7 @@ export class SoundSynthesizer {
         this.isMusicRunning = true;
         this.nextStepTime = this.ctx.currentTime + 0.1;
         this.musicStep = 0;
+        this.applyMusicGain();
         // Run scheduler loop every 120ms
         this.musicInterval = setInterval(() => {
             this.schedulerTick();
@@ -210,10 +277,7 @@ export class SoundSynthesizer {
     }
     toggleMusic() {
         this.isMusicMuted = !this.isMusicMuted;
-        if (this.musicGainNode && this.ctx) {
-            const targetVolume = this.isMusicMuted ? 0 : (this.musicMode === 'boss' ? 0.28 : 0.08);
-            this.musicGainNode.gain.setTargetAtTime(targetVolume, this.ctx.currentTime, 0.05);
-        }
+        this.applyMusicGain();
         return !this.isMusicMuted;
     }
     setMusicMode(mode) {
@@ -223,28 +287,145 @@ export class SoundSynthesizer {
         this.musicStep = 0;
         if (this.ctx) {
             this.nextStepTime = this.ctx.currentTime + 0.05;
-            if (this.musicGainNode && !this.isMusicMuted) {
-                // High volume for loud, imposing cinematic dark boss score
-                const targetVol = mode === 'boss' ? 0.32 : 0.08;
-                this.musicGainNode.gain.setTargetAtTime(targetVol, this.ctx.currentTime, 0.05);
-            }
         }
+        this.applyMusicGain();
     }
     schedulerTick() {
         if (!this.ctx || !this.isMusicRunning)
             return;
-        const isBoss = this.musicMode === 'boss';
-        const stepDuration = isBoss ? 0.35 : 0.35; // 0.35s per beat for dark cinematic march
+        const mode = this.musicMode;
+        const stepDuration = mode === 'menu' ? 0.5 : (mode === 'intro' ? 0.55 : 0.35);
+        const loopLength = mode === 'ambient' ? 64 : 32;
         const scheduleAheadTime = 0.6;
         while (this.nextStepTime < this.ctx.currentTime + scheduleAheadTime) {
-            if (isBoss) {
+            if (mode === 'boss') {
                 this.playBossStepNotes(this.musicStep, this.nextStepTime);
+            }
+            else if (mode === 'menu') {
+                this.playMenuStepNotes(this.musicStep, this.nextStepTime);
+            }
+            else if (mode === 'intro') {
+                this.playIntroStepNotes(this.musicStep, this.nextStepTime);
             }
             else {
                 this.playStepNotes(this.musicStep, this.nextStepTime);
             }
             this.nextStepTime += stepDuration;
-            this.musicStep = (this.musicStep + 1) % (isBoss ? 32 : 64);
+            this.musicStep = (this.musicStep + 1) % loopLength;
+        }
+    }
+    /**
+     * Motyw menu głównego: powolne, mroczne D-moll — drony pod jaskinią,
+     * miękkie smyczki i krystaliczne dzwonki nad nimi (32 kroki, ~16 s).
+     */
+    playMenuStepNotes(step, time) {
+        switch (step) {
+            // Dm
+            case 0:
+                this.playMusicNote(73.4, time, 4.0, 0.085, 'triangle');
+                this.playMusicNote(146.8, time, 3.4, 0.040, 'sine');
+                this.playMusicNote(174.6, time + 0.05, 3.2, 0.032, 'sine');
+                this.playMusicNote(220.0, time + 0.10, 3.2, 0.032, 'sine');
+                break;
+            case 2:
+                this.playMusicNote(587.3, time, 1.3, 0.034, 'sine');
+                break;
+            case 4:
+                this.playMusicNote(698.5, time, 1.1, 0.030, 'sine');
+                break;
+            case 6:
+                this.playMusicNote(440.0, time, 1.0, 0.026, 'sine');
+                break;
+            // Bb
+            case 8:
+                this.playMusicNote(58.3, time, 4.0, 0.085, 'triangle');
+                this.playMusicNote(116.5, time, 3.4, 0.038, 'sine');
+                this.playMusicNote(174.6, time + 0.05, 3.2, 0.032, 'sine');
+                this.playMusicNote(233.1, time + 0.10, 3.0, 0.028, 'sine');
+                break;
+            case 10:
+                this.playMusicNote(698.5, time, 1.2, 0.032, 'sine');
+                break;
+            case 12:
+                this.playMusicNote(587.3, time, 1.1, 0.030, 'sine');
+                break;
+            case 14:
+                this.playMusicNote(466.2, time, 1.0, 0.026, 'sine');
+                break;
+            // Gm
+            case 16:
+                this.playMusicNote(49.0, time, 4.0, 0.080, 'triangle');
+                this.playMusicNote(98.0, time, 3.4, 0.038, 'sine');
+                this.playMusicNote(116.5, time + 0.05, 3.2, 0.030, 'sine');
+                this.playMusicNote(146.8, time + 0.10, 3.2, 0.032, 'sine');
+                break;
+            case 18:
+                this.playMusicNote(587.3, time, 1.2, 0.030, 'sine');
+                break;
+            case 20:
+                this.playMusicNote(466.2, time, 1.1, 0.028, 'sine');
+                break;
+            case 22:
+                this.playMusicNote(392.0, time, 1.0, 0.026, 'sine');
+                break;
+            // A (dur z ciemnym C#)
+            case 24:
+                this.playMusicNote(55.0, time, 4.0, 0.080, 'triangle');
+                this.playMusicNote(110.0, time, 3.4, 0.038, 'sine');
+                this.playMusicNote(138.6, time + 0.05, 3.2, 0.030, 'sine');
+                this.playMusicNote(164.8, time + 0.10, 3.2, 0.030, 'sine');
+                break;
+            case 26:
+                this.playMusicNote(659.3, time, 1.3, 0.032, 'sine');
+                break;
+            case 28:
+                this.playMusicNote(554.4, time, 1.2, 0.030, 'sine');
+                break;
+            case 30:
+                this.playMusicNote(440.0, time, 1.8, 0.028, 'sine');
+                break;
+        }
+    }
+    /**
+     * Motyw intra: pustka, rosnące światło i kryształ — rzadkie dzwonki,
+     * narastający dron i wznosząca się arpeggio na końcu (32 kroki, ~17 s).
+     */
+    playIntroStepNotes(step, time) {
+        switch (step) {
+            case 0:
+                this.playMusicNote(73.4, time, 5.0, 0.070, 'triangle');
+                this.playMusicNote(220.0, time + 0.2, 4.4, 0.026, 'sine');
+                break;
+            case 4:
+                this.playMusicNote(587.3, time, 1.6, 0.030, 'sine');
+                break;
+            case 8:
+                this.playMusicNote(146.8, time, 3.2, 0.034, 'sine');
+                this.playMusicNote(880.0, time + 0.1, 1.4, 0.022, 'sine');
+                break;
+            case 12:
+                this.playMusicNote(698.5, time, 1.4, 0.026, 'sine');
+                break;
+            case 16:
+                this.playMusicNote(110.0, time, 3.0, 0.040, 'triangle');
+                this.playMusicNote(329.6, time + 0.1, 2.4, 0.024, 'sine');
+                break;
+            case 20:
+                this.playMusicNote(1046.5, time, 1.4, 0.020, 'sine');
+                break;
+            // Rosnące arpeggio przed zbliżeniem kryształu
+            case 24:
+                this.playMusicNote(293.7, time, 0.7, 0.030, 'sine');
+                break;
+            case 26:
+                this.playMusicNote(349.2, time, 0.7, 0.032, 'sine');
+                break;
+            case 28:
+                this.playMusicNote(440.0, time, 0.7, 0.034, 'sine');
+                break;
+            case 30:
+                this.playMusicNote(587.3, time, 1.2, 0.038, 'sine');
+                break;
         }
     }
     playStepNotes(step, time) {

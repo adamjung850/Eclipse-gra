@@ -236,7 +236,7 @@ export const ITEM_REGISTRY = {
         equipSlot: EquipSlotType.HELMET,
         defense: 3,
         value: 40,
-        obtainInfo: 'Wytworzono: Kowadło'
+        obtainInfo: 'Wytworzono: Stół płatnerski'
     },
     copper_chestplate: {
         id: 'copper_chestplate',
@@ -249,7 +249,7 @@ export const ITEM_REGISTRY = {
         equipSlot: EquipSlotType.CHEST,
         defense: 5,
         value: 70,
-        obtainInfo: 'Wytworzono: Kowadło'
+        obtainInfo: 'Wytworzono: Stół płatnerski'
     },
     copper_leggings: {
         id: 'copper_leggings',
@@ -262,7 +262,7 @@ export const ITEM_REGISTRY = {
         equipSlot: EquipSlotType.LEGS,
         defense: 4,
         value: 55,
-        obtainInfo: 'Wytworzono: Kowadło'
+        obtainInfo: 'Wytworzono: Stół płatnerski'
     },
     copper_boots: {
         id: 'copper_boots',
@@ -275,7 +275,7 @@ export const ITEM_REGISTRY = {
         equipSlot: EquipSlotType.BOOTS,
         defense: 2,
         value: 35,
-        obtainInfo: 'Wytworzono: Kowadło'
+        obtainInfo: 'Wytworzono: Stół płatnerski'
     },
     iron_helmet: {
         id: 'iron_helmet',
@@ -288,7 +288,7 @@ export const ITEM_REGISTRY = {
         equipSlot: EquipSlotType.HELMET,
         defense: 7,
         value: 110,
-        obtainInfo: 'Wytworzono: Kowadło'
+        obtainInfo: 'Wytworzono: Stół płatnerski'
     },
     iron_chestplate: {
         id: 'iron_chestplate',
@@ -302,7 +302,7 @@ export const ITEM_REGISTRY = {
         defense: 12,
         hpBonus: 20,
         value: 190,
-        obtainInfo: 'Wytworzono: Kowadło'
+        obtainInfo: 'Wytworzono: Stół płatnerski'
     },
     iron_leggings: {
         id: 'iron_leggings',
@@ -315,7 +315,7 @@ export const ITEM_REGISTRY = {
         equipSlot: EquipSlotType.LEGS,
         defense: 9,
         value: 140,
-        obtainInfo: 'Wytworzono: Kowadło'
+        obtainInfo: 'Wytworzono: Stół płatnerski'
     },
     iron_boots: {
         id: 'iron_boots',
@@ -329,7 +329,49 @@ export const ITEM_REGISTRY = {
         defense: 5,
         speedBonus: 0.05,
         value: 90,
-        obtainInfo: 'Wytworzono: Kowadło'
+        obtainInfo: 'Wytworzono: Stół płatnerski'
+    },
+    diamond_helmet: {
+        id: 'diamond_helmet',
+        name: 'Diamentowy Hełm Głębin',
+        category: ItemCategory.ARMOR,
+        rarity: ItemRarity.EPIC,
+        description: 'Hełm z kutych diamentowych płyt, w którym nawet mrok jaskiń zdaje się cofać.',
+        iconTexture: 'icon_diamond_helmet',
+        maxStack: 1,
+        equipSlot: EquipSlotType.HELMET,
+        defense: 13,
+        hpBonus: 15,
+        value: 600,
+        obtainInfo: 'Wytworzono: Stół płatnerski (5 Diamentów)'
+    },
+    diamond_leggings: {
+        id: 'diamond_leggings',
+        name: 'Diamentowe Nogawice',
+        category: ItemCategory.ARMOR,
+        rarity: ItemRarity.EPIC,
+        description: 'Sztywne diamentowe osłony nóg, które tną wiatr zamiast go łapać.',
+        iconTexture: 'icon_diamond_leggings',
+        maxStack: 1,
+        equipSlot: EquipSlotType.LEGS,
+        defense: 15,
+        hpBonus: 25,
+        value: 700,
+        obtainInfo: 'Wytworzono: Stół płatnerski (7 Diamentów)'
+    },
+    diamond_boots: {
+        id: 'diamond_boots',
+        name: 'Diamentowe Buty',
+        category: ItemCategory.ARMOR,
+        rarity: ItemRarity.EPIC,
+        description: 'Okute diamentem buty, w których każdy krok jest pewny jak w murowanym tropie.',
+        iconTexture: 'icon_diamond_boots',
+        maxStack: 1,
+        equipSlot: EquipSlotType.BOOTS,
+        defense: 9,
+        speedBonus: 0.04,
+        value: 500,
+        obtainInfo: 'Wytworzono: Stół płatnerski (4 Diamenty)'
     },
     diamond_chestplate: {
         id: 'diamond_chestplate',
@@ -343,7 +385,7 @@ export const ITEM_REGISTRY = {
         defense: 18,
         hpBonus: 40,
         value: 850,
-        obtainInfo: 'Wytworzono: Kowadło (8 Diamentów)'
+        obtainInfo: 'Wytworzono: Stół płatnerski (8 Diamentów)'
     },
     // --- AKCESORIA (ACCESSORIES) ---
     band_of_regeneration: {
@@ -469,6 +511,19 @@ export const ITEM_REGISTRY = {
         placeBlockId: BlockId.ANVIL,
         value: 90,
         obtainInfo: 'Wytworzono: Piec hutniczy (5 Sztabek żelaza)'
+    },
+    armorer_table_item: {
+        id: 'armorer_table_item',
+        name: 'Stół Płatnerski',
+        category: ItemCategory.BLOCK,
+        rarity: ItemRarity.UNCOMMON,
+        description: 'Warsztat płatnerza — tu wykujesz hełmy, napierśniki, nogawice i buty.',
+        iconTexture: 'icon_armorer_table',
+        maxStack: 99,
+        isPlaceable: true,
+        placeBlockId: BlockId.ARMORER_TABLE,
+        value: 55,
+        obtainInfo: 'Wytworzono: Stół rzemieślniczy (10 Desek, 6 Ruda miedzi)'
     },
     // --- SUROWCE I METALE (MATERIALS) ---
     copper_bar: {

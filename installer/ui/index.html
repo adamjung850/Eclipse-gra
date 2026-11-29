@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Delveria Installer</title>
+  <style>
+    :root {
+      --bg: #050814;
+      --panel: #0b1122;
+      --border: rgba(168, 85, 247, 0.4);
+      --purple: #a855f7;
+      --cyan: #38bdf8;
+      --pink: #ec4899;
+      --green: #22c55e;
+      --gold: #fde047;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+    html, body {
+      background: transparent;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: Consolas, 'Courier New', monospace;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      border-radius: 10px;
+      border: 1.5px solid rgba(168, 85, 247, 0.65);
+    }
+
+    /* Custom Titlebar */
+    .titlebar {
+      height: 36px;
+      background: #03050c;
+      border-bottom: 1px solid rgba(168, 85, 247, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px 0 14px;
+      flex-shrink: 0;
+    }
+
+    .tb-title {
+      font-size: 11px;
+      font-weight: bold;
+      letter-spacing: 2px;
+      color: #c084fc;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tb-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #38bdf8, #ec4899);
+      box-shadow: 0 0 8px #a855f7;
+    }
+
+    .tb-btns {
+      display: flex;
+      gap: 6px;
+    }
+
+    .tb-btn {
+      width: 26px;
+      height: 22px;
+      border: none;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .tb-btn:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+    .tb-btn.close:hover { background: #dc2626; color: #fff; }
+
+    /* Main Split Layout (Minecraft-Launcher style) */
+    .layout {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 270px 1fr;
+      overflow: hidden;
+    }
+
+    .left-art {
+      position: relative;
+      background: radial-gradient(circle at 50% 42%, rgba(168, 85, 247, 0.24) 0%, rgba(15, 23, 42, 0.9) 65%, #03050c 100%);
+      border-right: 1px solid rgba(168, 85, 247, 0.22);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .crystal-canvas {
+      filter: drop-shadow(0 0 22px rgba(168, 85, 247, 0.55));
+      animation: floatY 3.8s ease-in-out infinite;
+    }
+
+    @keyframes floatY {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-7px); }
+    }
+
+    .logo-canvas {
+      max-width: 225px;
+      height: auto;
+      margin-top: 8px;
+      image-rendering: pixelated;
+    }
+
+    .ver-pill {
+      margin-top: 14px;
+      font-size: 10px;
+      font-weight: bold;
+      letter-spacing: 1.5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(124, 58, 237, 0.25);
+      border: 1px solid rgba(192, 132, 252, 0.5);
+      color: #e9d5ff;
+    }
+
+    .right-panel {
+      background: linear-gradient(180deg, #090e1e 0%, #050814 100%);
+      padding: 28px 30px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .step-header h1 {
+      font-size: 20px;
+      letter-spacing: 1.5px;
+      color: #ffffff;
+      margin-bottom: 6px;
+    }
+
+    .step-header p {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .form-group {
+      margin-top: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .label {
+      font-size: 11px;
+      font-weight: bold;
+      letter-spacing: 1px;
+      color: #c084fc;
+      text-transform: uppercase;
+    }
+
+    .path-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .path-input {
+      flex: 1;
+      background: #030611;
+      border: 1px solid rgba(129, 140, 248, 0.35);
+      border-radius: 8px;
+      color: #e2e8f0;
+      font-family: inherit;
+      font-size: 12px;
+      padding: 9px 11px;
+      outline: none;
+    }
+
+    .btn-browse {
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 8px;
+      color: #e2e8f0;
+      font-family: inherit;
+      font-size: 12px;
+      padding: 0 12px;
+      cursor: pointer;
+    }
+
+    .btn-browse:hover { border-color: var(--cyan); color: #fff; }
+
+    .checks {
+      margin-top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 12px;
+      color: #cbd5e1;
+      cursor: pointer;
+    }
+
+    .check-row input {
+      accent-color: #a855f7;
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+
+    /* Progress UI */
+    .progress-box {
+      margin-top: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 18px;
+      background: #030611;
+      border: 1px solid rgba(168, 85, 247, 0.45);
+      border-radius: 999px;
+      overflow: hidden;
+      padding: 2px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #3b82f6 0%, #a855f7 55%, #22c55e 100%);
+      box-shadow: 0 0 14px rgba(168, 85, 247, 0.65);
+      transition: width 0.18s ease;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+
+    /* Action Buttons */
+    .footer-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .status-err {
+      font-size: 11px;
+      color: #fca5a5;
+      min-height: 16px;
+    }
+
+    .btn-install {
+      background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+      border: 1.5px solid #4ade80;
+      border-radius: 999px;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: bold;
+      letter-spacing: 1.5px;
+      padding: 12px 26px;
+      cursor: pointer;
+      box-shadow: 0 6px 22px rgba(34, 197, 94, 0.38);
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .btn-install:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 28px rgba(74, 222, 128, 0.55);
+    }
+
+    .btn-install.purple {
+      background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 55%, #ec4899 100%);
+      border-color: #d8b4fe;
+      box-shadow: 0 6px 22px rgba(168, 85, 247, 0.4);
+    }
+
+    .btn-secondary {
+      background: transparent;
+      border: 1px solid #334155;
+      border-radius: 999px;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      padding: 10px 18px;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover { border-color: #94a3b8; color: #fff; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="titlebar" data-tauri-drag-region>
+    <div class="tb-title" data-tauri-drag-region>
+      <span class="tb-dot"></span>
+      <span>DELVERIA INSTALLER</span>
+    </div>
+    <div class="tb-btns">
+      <button type="button" class="tb-btn" id="btn-min" title="Minimalizuj">─</button>
+      <button type="button" class="tb-btn close" id="btn-close" title="Zamknij">✕</button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <aside class="left-art">
+      <canvas id="crystal" class="crystal-canvas" width="150" height="150"></canvas>
+      <canvas id="logo" class="logo-canvas" width="420" height="84"></canvas>
+      <div class="ver-pill">WERSJA 1.0.2 • WINDOWS</div>
+    </aside>
+
+    <section class="right-panel">
+      <!-- KROK 1: KONFIGURACJA -->
+      <div id="step-setup">
+        <div class="step-header">
+          <h1>INSTALATOR DELVERII</h1>
+          <p>Witaj! Zainstaluj grę Delveria na swoim komputerze, aby grać w nieskończony świat sandbox offline.</p>
+        </div>
+
+        <div class="form-group">
+          <span class="label">Folder instalacji</span>
+          <div class="path-row">
+            <input type="text" id="install-path" class="path-input" value="" readonly />
+            <button type="button" class="btn-browse" id="btn-browse">Zmień...</button>
+          </div>
+        </div>
+
+        <div class="checks">
+          <label class="check-row">
+            <input type="checkbox" id="chk-shortcut" checked />
+            <span>Utwórz skrót na pulpicie</span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" id="chk-launch" checked />
+            <span>Uruchom grę po zakończeniu instalacji</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- KROK 2: POBIERANIE / INSTALACJA -->
+      <div id="step-progress" class="hidden">
+        <div class="step-header">
+          <h1>INSTALOWANIE...</h1>
+          <p id="prog-desc">Trwa pobieranie i przygotowywanie plików gry Delveria.</p>
+        </div>
+
+        <div class="progress-box">
+          <div class="progress-track">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+          <div class="progress-meta">
+            <span id="prog-status">Łączenie z serwerem...</span>
+            <span id="prog-pct">0%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- KROK 3: GOTOWE -->
+      <div id="step-done" class="hidden">
+        <div class="step-header">
+          <h1 style="color:#4ade80;">✓ GOTOWE DO GRY!</h1>
+          <p>Delveria została pomyślnie zainstalowana w wybranym folderze. Miłej zabawy!</p>
+        </div>
+      </div>
+
+      <div class="footer-actions">
+        <div class="status-err" id="err-msg"></div>
+        <div style="display:flex; gap:10px;">
+          <button type="button" class="btn-secondary" id="btn-cancel">Anuluj</button>
+          <button type="button" class="btn-install purple" id="btn-install">ZAINSTALUJ →</button>
+          <button type="button" class="btn-install hidden" id="btn-play">GRAJ TERAZ ▶</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const tauri = window.__TAURI__;
+    const invoke = tauri?.core?.invoke;
+    const listen = tauri?.event?.listen;
+
+    // 1. Tytułowe przyciski okna
+    document.getElementById('btn-min').addEventListener('click', () => invoke && invoke('win_minimize'));
+    document.getElementById('btn-close').addEventListener('click', () => invoke && invoke('win_close'));
+    document.getElementById('btn-cancel').addEventListener('click', () => invoke && invoke('win_close'));
+
+    // 2. Domyślna ścieżka instalacji
+    const pathInput = document.getElementById('install-path');
+    if (invoke) {
+      invoke('get_default_install_dir').then((dir) => {
+        pathInput.value = dir;
+      });
+    }
+
+    document.getElementById('btn-browse').addEventListener('click', async () => {
+      if (!invoke) return;
+      const picked = await invoke('pick_install_dir', { current: pathInput.value });
+      if (picked) pathInput.value = picked;
+    });
+
+    // 3. Instalacja
+    const stepSetup = document.getElementById('step-setup');
+    const stepProgress = document.getElementById('step-progress');
+    const stepDone = document.getElementById('step-done');
+    const btnInstall = document.getElementById('btn-install');
+    const btnPlay = document.getElementById('btn-play');
+    const btnCancel = document.getElementById('btn-cancel');
+    const errMsg = document.getElementById('err-msg');
+    const progFill = document.getElementById('progress-fill');
+    const progStatus = document.getElementById('prog-status');
+    const progPct = document.getElementById('prog-pct');
+
+    let installedExePath = '';
+
+    if (listen) {
+      listen('install-progress', (ev) => {
+        const { pct, label } = ev.payload || {};
+        if (typeof pct === 'number') {
+          progFill.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+          progPct.textContent = `${Math.round(pct)}%`;
+        }
+        if (label) progStatus.textContent = label;
+      });
+    }
+
+    btnInstall.addEventListener('click', async () => {
+      if (!invoke) return;
+      errMsg.textContent = '';
+      stepSetup.classList.add('hidden');
+      stepProgress.classList.remove('hidden');
+      btnInstall.classList.add('hidden');
+      btnCancel.disabled = true;
+
+      try {
+        const createShortcut = document.getElementById('chk-shortcut').checked;
+        const launchAfter = document.getElementById('chk-launch').checked;
+        installedExePath = await invoke('run_install', {
+          targetDir: pathInput.value,
+          createShortcut,
+        });
+
+        stepProgress.classList.add('hidden');
+        stepDone.classList.remove('hidden');
+        btnPlay.classList.remove('hidden');
+        btnCancel.textContent = 'Zamknij';
+        btnCancel.disabled = false;
+
+        if (launchAfter) {
+          await invoke('launch_game', { exePath: installedExePath });
+        }
+      } catch (e) {
+        stepProgress.classList.add('hidden');
+        stepSetup.classList.remove('hidden');
+        btnInstall.classList.remove('hidden');
+        btnCancel.disabled = false;
+        errMsg.textContent = String(e || 'Błąd instalacji.');
+      }
+    });
+
+    btnPlay.addEventListener('click', async () => {
+      if (invoke && installedExePath) {
+        await invoke('launch_game', { exePath: installedExePath });
+      }
+    });
+
+    // 4. Kryształ 3D 0/1 + Logo DELVERIA
+    const crystalCanvas = document.getElementById('crystal');
+    const cCtx = crystalCanvas.getContext('2d');
+    const logoCanvas = document.getElementById('logo');
+    const lCtx = logoCanvas.getContext('2d');
+
+    const GLYPHS = {
+      D: ['######## ','#########','###   ###','###    ##','###    ##','###    ##','###    ##','###    ##','###    ##','###   ###','#########','######## '],
+      E: ['#########','#########','###      ','###      ','#######  ','#######  ','###      ','###      ','###      ','###      ','#########','#########'],
+      L: ['###      ','###      ','###      ','###      ','###      ','###      ','###      ','###      ','###      ','###      ','#########','#########'],
+      V: ['###   ###','###   ###','###   ###','###   ###','###   ###',' ### ### ',' ### ### ','  #####  ','  #####  ','   ###   ','   ###   ','    #    '],
+      R: ['######## ','#########','###   ###','###   ###','######## ','#######  ','###  ### ','###   ###','###   ###','###   ###','###   ###','###   ###'],
+      I: ['#########','#########','   ###   ','   ###   ','   ###   ','   ###   ','   ###   ','   ###   ','   ###   ','   ###   ','#########','#########'],
+      A: ['   ###   ','  #####  ',' ### ### ','###   ###','###   ###','#########','#########','###   ###','###   ###','###   ###','###   ###','###   ###'],
+    };
+
+    function drawLogo() {
+      const word = 'DELVERIA';
+      const px = 4;
+      const gap = 2;
+      const cols = word.length * 9 + (word.length - 1) * gap;
+      const rows = 12;
+      const padX = 12, padY = 10;
+      logoCanvas.width = cols * px + padX * 2;
+      logoCanvas.height = rows * px + padY * 2;
+      const grid = Array.from({ length: rows }, () => Array(cols).fill(false));
+      for (let li = 0; li < word.length; li++) {
+        const g = GLYPHS[word[li]];
+        const ox = li * (9 + gap);
+        for (let r = 0; r < rows; r++)
+          for (let c = 0; c < 9; c++)
+            if (g[r][c] === '#') grid[r][ox + c] = true;
+      }
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (!grid[r][c]) continue;
+          const x = padX + c * px, y = padY + r * px;
+          lCtx.fillStyle = '#02040a';
+          lCtx.fillRect(x - px, y, px * 3, px);
+          lCtx.fillRect(x, y - px, px, px * 3);
+        }
+      }
+      for (let r = 0; r < rows; r++) {
+        const colHex = r <= 1 ? '#f0fdff' : r <= 3 ? '#7dd3fc' : r <= 6 ? '#0ea5e9' : r <= 9 ? '#6366f1' : '#a855f7';
+        for (let c = 0; c < cols; c++) {
+          if (!grid[r][c]) continue;
+          lCtx.fillStyle = r > 0 && !grid[r - 1][c] ? '#e0f2fe' : colHex;
+          lCtx.fillRect(padX + c * px, padY + r * px, px, px);
+        }
+      }
+    }
+    drawLogo();
+
+    const verts = [], tris = [];
+    const addPillar = (ox, oy, oz, tz, tx, radius, bodyH, tipH, hueShift) => {
+      const sides = 6, baseIdx = verts.length;
+      const cosZ = Math.cos(tz), sinZ = Math.sin(tz), cosX = Math.cos(tx), sinX = Math.sin(tx);
+      const pushV = (x, y, z) => {
+        const y1 = y * cosX - z * sinX, z1 = y * sinX + z * cosX;
+        verts.push({ x: x * cosZ - y1 * sinZ + ox, y: x * sinZ + y1 * cosZ + oy, z: z1 + oz });
+      };
+      pushV(0, -(bodyH + tipH), 0); pushV(0, bodyH + tipH, 0);
+      for (let i = 0; i < sides; i++) { const a = (i / sides) * Math.PI * 2; pushV(Math.cos(a) * radius, -bodyH, Math.sin(a) * radius); }
+      for (let i = 0; i < sides; i++) { const a = (i / sides) * Math.PI * 2; pushV(Math.cos(a) * radius, bodyH, Math.sin(a) * radius); }
+      for (let i = 0; i < sides; i++) {
+        const next = (i + 1) % sides, t1 = baseIdx + 2 + i, t2 = baseIdx + 2 + next, b1 = baseIdx + 2 + sides + i, b2 = baseIdx + 2 + sides + next, h = hueShift + i * 0.22;
+        tris.push({ a: baseIdx, b: t1, c: t2, hueShift: h });
+        tris.push({ a: t1, b: b1, c: t2, hueShift: h + 0.1 });
+        tris.push({ a: t2, b: b1, c: b2, hueShift: h + 0.1 });
+        tris.push({ a: baseIdx + 1, b: b2, c: b1, hueShift: h + 0.2 });
+      }
+    };
+    addPillar(0, 0.2, 0, 0.02, 0, 2.2, 2.8, 3.8, 0.0);
+    addPillar(-3.0, 1.4, 0.5, -0.58, 0.16, 1.4, 1.8, 2.5, 0.9);
+    addPillar(3.1, 1.1, -0.5, 0.54, -0.14, 1.5, 2.0, 2.7, 1.7);
+    addPillar(-0.8, 2.6, 1.6, -0.24, 0.35, 1.0, 1.1, 1.5, 2.4);
+
+    const G = 22, zBuf = new Float32Array(G * G), sBuf = new Float32Array(G * G), hBuf = new Float32Array(G * G);
+    let rot = 0, lastNow = performance.now();
+    function anim(now) {
+      const dt = Math.min(0.05, (now - lastNow) / 1000);
+      lastNow = now;
+      rot += dt * 0.55;
+      cCtx.clearRect(0, 0, 150, 150);
+      zBuf.fill(-Infinity);
+      const cosY = Math.cos(rot), sinY = Math.sin(rot), cosX = Math.cos(0.24), sinX = Math.sin(0.24), cell = 150 / G;
+      const proj = verts.map((v) => {
+        const x1 = v.x * cosY - v.z * sinY, z1 = v.x * sinY + v.z * cosY;
+        const y2 = v.y * cosX - z1 * sinX, z2 = v.y * sinX + z1 * cosX;
+        const f = (G * 1.2) / Math.max(1, 18 - z2);
+        return { x: x1, y: y2, z: z2, sx: G / 2 + x1 * f, sy: G / 2 + y2 * f };
+      });
+      for (const tr of tris) {
+        const p0 = proj[tr.a], p1 = proj[tr.b], p2 = proj[tr.c];
+        const ux = p1.x - p0.x, uy = p1.y - p0.y, uz = p1.z - p0.z, vx = p2.x - p0.x, vy = p2.y - p0.y, vz = p2.z - p0.z;
+        let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+        const nL = Math.hypot(nx, ny, nz) || 1; nx /= nL; ny /= nL; nz /= nL;
+        if (nz < -0.15) continue;
+        const sh = Math.min(1, 0.25 + Math.max(0.08, (-0.45 * nx - 0.55 * ny + 0.7 * nz) / 1.0) * 0.75);
+        const den = (p1.sy - p2.sy) * (p0.sx - p2.sx) + (p2.sx - p1.sx) * (p0.sy - p2.sy);
+        if (Math.abs(den) < 1e-4) continue;
+        const x0 = Math.max(0, Math.floor(Math.min(p0.sx, p1.sx, p2.sx))), x1 = Math.min(G - 1, Math.ceil(Math.max(p0.sx, p1.sx, p2.sx)));
+        const y0 = Math.max(0, Math.floor(Math.min(p0.sy, p1.sy, p2.sy))), y1 = Math.min(G - 1, Math.ceil(Math.max(p0.sy, p1.sy, p2.sy)));
+        for (let gy = y0; gy <= y1; gy++) for (let gx = x0; gx <= x1; gx++) {
+          const px = gx + 0.5, py = gy + 0.5;
+          const w0 = ((p1.sy - p2.sy) * (px - p2.sx) + (p2.sx - p1.sx) * (py - p2.sy)) / den;
+          const w1 = ((p2.sy - p0.sy) * (px - p2.sx) + (p0.sx - p2.sx) * (py - p2.sy)) / den;
+          if (w0 >= -0.02 && w1 >= -0.02 && 1 - w0 - w1 >= -0.02) {
+            const z = w0 * p0.z + w1 * p1.z + (1 - w0 - w1) * p2.z, idx = gy * G + gx;
+            if (z > zBuf[idx]) { zBuf[idx] = z; sBuf[idx] = sh; hBuf[idx] = tr.hueShift; }
+          }
+        }
+      }
+      cCtx.textAlign = 'center'; cCtx.textBaseline = 'middle'; cCtx.font = `bold ${Math.floor(cell * 0.92)}px Consolas, monospace`;
+      for (let gy = 0; gy < G; gy++) for (let gx = 0; gx < G; gx++) {
+        const idx = gy * G + gx; if (zBuf[idx] === -Infinity) continue;
+        const s = sBuf[idx], hm = 0.5 + 0.5 * Math.sin(hBuf[idx] * 2.6 + now * 0.0022), hi = Math.max(0, s - 0.75) * 0.55;
+        const r = Math.min(255, Math.round((16 + hm * 214) * s + 165 * hi)), g = Math.min(255, Math.round((195 - hm * 125) * s + 225 * hi)), b = Math.min(255, Math.round((255 - hm * 25) * s + 255 * hi));
+        cCtx.fillStyle = `rgb(${r},${g},${b})`;
+        cCtx.fillText(((gx * 7 + gy * 13 + Math.floor(now / 240)) & 1) === 0 ? '0' : '1', (gx + 0.5) * cell, (gy + 0.5) * cell);
+      }
+      requestAnimationFrame(anim);
+    }
+    requestAnimationFrame(anim);
+  </script>
+</body>
+</html>

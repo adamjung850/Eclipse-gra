@@ -25,6 +25,7 @@ export class InputManager {
   public onToggleMenu?: () => void;
   public onDropItem?: () => void;
   public onToggleMusic?: () => void;
+  public onToggleMap?: () => void;
 
   constructor(scene: Phaser.Scene, player: Player) {
     this.scene = scene;
@@ -101,9 +102,9 @@ export class InputManager {
       if (this.onDropItem) this.onDropItem();
     });
 
-    // Toggle Music on 'M'
+    // Toggle Map on 'M'
     this.keyM.on('down', () => {
-      if (this.onToggleMusic) this.onToggleMusic();
+      if (this.onToggleMap) this.onToggleMap();
     });
   }
 

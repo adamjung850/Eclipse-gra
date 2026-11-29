@@ -1561,6 +1561,65 @@ canvas {
   color: #ffffff;
 }
 
+/* --- Sekretne tło z Easter egga: Ukryta Komnata --- */
+.ac-theme.secret {
+  grid-column: 1 / -1;
+  border-color: rgba(251, 191, 36, 0.5);
+}
+
+.ac-theme.secret .ac-theme-name {
+  color: #fde68a;
+  letter-spacing: 1.2px;
+}
+
+.ac-theme.secret:hover {
+  border-color: #fbbf24;
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.4);
+}
+
+.ac-theme.secret.active {
+  border-color: #fbbf24;
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.55);
+}
+
+.ac-theme.secret.locked {
+  border-color: #1e293b;
+  cursor: not-allowed;
+  filter: grayscale(0.75);
+}
+
+.ac-theme.secret.locked .ac-theme-swatch {
+  opacity: 0.5;
+}
+
+.ac-theme.secret.locked .ac-theme-name {
+  color: rgba(253, 230, 138, 0.45);
+}
+
+.ac-theme.secret.locked:hover {
+  box-shadow: none;
+}
+
+/* Napis UKRYTA KOMNATA w tle sekretnego banera profilu */
+.ac-profile-banner-secret {
+  position: absolute;
+  right: 10px;
+  bottom: 5px;
+  z-index: 1;
+  font-size: 10.5px;
+  font-weight: bold;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: rgba(253, 230, 138, 0.55);
+  text-shadow: 0 2px 0 #03050a, 0 0 12px rgba(251, 191, 36, 0.6);
+  pointer-events: none;
+}
+
+.ac-profile-banner.secret {
+  border-color: rgba(251, 191, 36, 0.55);
+  box-shadow: inset 0 0 34px rgba(9, 7, 2, 0.75), 0 0 0 1px rgba(251, 191, 36, 0.2);
+}
+
 .ac-profile-actions {
   position: sticky;
   bottom: -2px;

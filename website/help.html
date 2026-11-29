@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DELVERIA — Pomoc</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .subpage-wrap {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 110px 28px 60px;
+      position: relative;
+      z-index: 1;
+    }
+    .subpage-title {
+      font-family: 'Orbitron', 'Courier New', monospace;
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: 4px;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+    .subpage-subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 48px;
+      letter-spacing: 1px;
+    }
+    .faq-item {
+      border: 1px solid rgba(168, 85, 247, 0.18);
+      border-radius: 12px;
+      margin-bottom: 12px;
+      overflow: hidden;
+      background: rgba(11, 16, 34, 0.55);
+      backdrop-filter: blur(8px);
+    }
+    .faq-q {
+      width: 100%;
+      background: none;
+      border: none;
+      color: #e2e8f0;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      text-align: left;
+      padding: 16px 20px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      letter-spacing: 0.3px;
+      transition: color 0.2s;
+    }
+    .faq-q:hover { color: #c084fc; }
+    .faq-q .faq-arrow {
+      flex-shrink: 0;
+      transition: transform 0.25s ease;
+      color: rgba(168, 85, 247, 0.6);
+    }
+    .faq-item.open .faq-arrow { transform: rotate(180deg); }
+    .faq-a {
+      display: none;
+      padding: 0 20px 16px;
+      font-size: 13px;
+      color: #94a3b8;
+      line-height: 1.65;
+      border-top: 1px solid rgba(255,255,255,0.05);
+    }
+    .faq-item.open .faq-a { display: block; }
+    .faq-a code {
+      background: rgba(168,85,247,0.15);
+      border: 1px solid rgba(168,85,247,0.3);
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-size: 12px;
+      color: #c084fc;
+    }
+    .help-section-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: rgba(168,85,247,0.7);
+      margin: 36px 0 14px;
+    }
+    .help-section-title:first-child { margin-top: 0; }
+  </style>
+</head>
+<body>
+  <canvas id="bg-particles" aria-hidden="true"></canvas>
+  <div class="bg-vignette" aria-hidden="true"></div>
+
+  <header class="navbar">
+    <a href="http://localhost:4174/" class="nav-brand">
+      <canvas id="nav-crystal" width="36" height="36"></canvas>
+      <span class="nav-title">DELVERIA</span>
+    </a>
+    <div class="nav-center-group">
+      <a href="http://localhost:4174/#download" class="nav-center-link">
+        <svg class="nav-dl-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/>
+        </svg>
+        <span>POBIERZ</span>
+      </a>
+      <a href="http://localhost:4174/changelog.html"  class="nav-center-link">CHANGELOG</a>
+    </div>
+    <div class="nav-right-group">
+      <a href="http://localhost:4174/help.html" class="nav-center-link" style="color:#c084fc;">POMOC</a>
+      <button type="button" id="nav-account-btn" class="nav-account-btn" onclick="window.location.href='http://localhost:4174/'">
+        <span class="nav-acc-dot">?</span>
+        <span>ZALOGUJ SIĘ</span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <div class="subpage-wrap">
+      <div class="subpage-title">POMOC</div>
+      <div class="subpage-subtitle">Najczęściej zadawane pytania i rozwiązywanie problemów</div>
+
+      <div class="help-section-title">Instalacja</div>
+
+      <div class="faq-item">
+        <button class="faq-q" onclick="this.parentElement.classList.toggle('open')">
+          Windows blokuje pobrany plik .exe — co robić?
+          <svg class="faq-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="faq-a">
+          Windows SmartScreen blokuje aplikacje bez podpisu cyfrowego. Kliknij prawym przyciskiem myszy na plik, wybierz <strong>Właściwości</strong>, zaznacz <strong>Odblokuj</strong> i kliknij OK. Następnie uruchom ponownie instalator.
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-q" onclick="this.parentElement.classList.toggle('open')">
+          Gdzie instaluje się gra?
+          <svg class="faq-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="faq-a">
+          Domyślna ścieżka instalacji to <code>C:\Users\[Twoja nazwa]\AppData\Local\Delveria</code>. Możesz ją zmienić w instalatorze klikając przycisk <strong>Zmień...</strong>.
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-q" onclick="this.parentElement.classList.toggle('open')">
+          Skrót na pulpicie nie pojawił się po instalacji
+          <svg class="faq-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="faq-a">
+          Upewnij się, że podczas instalacji zaznaczona była opcja <strong>Utwórz skrót na pulpicie</strong>. Możesz też uruchomić grę bezpośrednio z folderu instalacji — plik <code>Delveria.exe</code>.
+        </div>
+      </div>
+
+      <div class="help-section-title">Konto Delveria</div>
+
+      <div class="faq-item">
+        <button class="faq-q" onclick="this.parentElement.classList.toggle('open')">
+          Do czego służy konto Delveria?
+          <svg class="faq-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="faq-a">
+          Konto Delveria pozwala na <strong>trwały zapis postępu</strong> na wielu urządzeniach. Twój bohater, ekwipunek i osiągnięcia są synchronizowane z serwerem.
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-q" onclick="this.parentElement.classList.toggle('open')">
+          Zapomniałem hasła — co robić?
+          <svg class="faq-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="faq-a">
+          Obecnie odzyskiwanie hasła jest niedostępne w tej wersji gry. Skontaktuj się z nami — dane konta mogą zostać zresetowane ręcznie przez administratora.
+        </div>
+      </div>
+
+      <div class="help-section-title">Rozgrywka</div>
+
+      <div class="faq-item">
+        <button class="faq-q" onclick="this.parentElement.classList.toggle('open')">
+          Jak walczyć z bossem Vormak?
+          <svg class="faq-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="faq-a">
+          Vormak przebywa w najgłębszych jaskiniach. Schodzisz na głębokość poniżej Y=−200. Wąż porusza się falująco — trzymaj dystans i atakuj w przerwy między uderzeniami. Przygotuj się z ekwipunkiem poziomem minimum 3.
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-q" onclick="this.parentElement.classList.toggle('open')">
+          Świat jest nieskończony — czy mogę się zgubić?
+          <svg class="faq-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="faq-a">
+          Tak — świat generuje się dynamicznie we wszystkich kierunkach. Użyj klawisza <code>M</code> aby otworzyć minimapę, lub zanotuj współrzędne swojej bazy (wyświetlane w lewym górnym rogu ekranu).
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

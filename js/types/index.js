@@ -52,6 +52,7 @@ export var BlockId;
     BlockId[BlockId["VOID_CRYSTAL"] = 44] = "VOID_CRYSTAL";
     BlockId[BlockId["CHEST"] = 45] = "CHEST";
     BlockId[BlockId["PALM_WOOD"] = 46] = "PALM_WOOD";
+    BlockId[BlockId["ARMORER_TABLE"] = 47] = "ARMORER_TABLE";
 })(BlockId || (BlockId = {}));
 export var BiomeId;
 (function (BiomeId) {
@@ -103,6 +104,7 @@ export var CraftingStation;
     CraftingStation["WORKBENCH"] = "workbench";
     CraftingStation["FURNACE"] = "furnace";
     CraftingStation["ANVIL"] = "anvil";
+    CraftingStation["ARMORER_TABLE"] = "armorer_table";
     CraftingStation["ALCHEMY"] = "alchemy";
 })(CraftingStation || (CraftingStation = {}));
 export const GAME_CONSTANTS = {

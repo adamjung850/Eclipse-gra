@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DELVERIA — Changelog</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .subpage-wrap {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 110px 28px 60px;
+      position: relative;
+      z-index: 1;
+    }
+    .subpage-title {
+      font-family: 'Orbitron', 'Courier New', monospace;
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: 4px;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+    .subpage-subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 48px;
+      letter-spacing: 1px;
+    }
+    .cl-entry {
+      border-left: 2px solid rgba(168, 85, 247, 0.4);
+      padding: 0 0 36px 24px;
+      margin-bottom: 0;
+      position: relative;
+    }
+    .cl-entry::before {
+      content: '';
+      position: absolute;
+      left: -5px;
+      top: 6px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #a855f7;
+      box-shadow: 0 0 12px rgba(168, 85, 247, 0.8);
+    }
+    .cl-version {
+      font-family: 'Orbitron', monospace;
+      font-size: 18px;
+      font-weight: 800;
+      color: #c084fc;
+      letter-spacing: 2px;
+      margin-bottom: 2px;
+    }
+    .cl-date {
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+    .cl-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+    .cl-tag {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .cl-tag.new    { background: rgba(34,197,94,0.15);  color: #4ade80; border: 1px solid rgba(34,197,94,0.35); }
+    .cl-tag.fix    { background: rgba(251,191,36,0.12); color: #fbbf24; border: 1px solid rgba(251,191,36,0.3); }
+    .cl-tag.change { background: rgba(56,189,248,0.12); color: #38bdf8; border: 1px solid rgba(56,189,248,0.3); }
+    .cl-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 7px; }
+    .cl-list li {
+      font-size: 13px;
+      color: #cbd5e1;
+      padding-left: 16px;
+      position: relative;
+      line-height: 1.5;
+    }
+    .cl-list li::before { content: '—'; position: absolute; left: 0; color: rgba(168,85,247,0.5); }
+    .cl-list li strong { color: #e2e8f0; }
+  </style>
+</head>
+<body>
+  <canvas id="bg-particles" aria-hidden="true"></canvas>
+  <div class="bg-vignette" aria-hidden="true"></div>
+
+  <header class="navbar">
+    <a href="http://localhost:4174/" class="nav-brand">
+      <canvas id="nav-crystal" width="36" height="36"></canvas>
+      <span class="nav-title">DELVERIA</span>
+    </a>
+    <div class="nav-center-group">
+      <a href="http://localhost:4174/#download" class="nav-center-link">
+        <svg class="nav-dl-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/>
+        </svg>
+        <span>POBIERZ</span>
+      </a>
+      <a href="http://localhost:4174/changelog.html" class="nav-center-link" style="color:#c084fc;">CHANGELOG</a>
+    </div>
+    <div class="nav-right-group">
+      <a href="http://localhost:4174/help.html" class="nav-center-link">POMOC</a>
+      <button type="button" id="nav-account-btn" class="nav-account-btn" onclick="window.location.href='http://localhost:4174/'">
+        <span class="nav-acc-dot">?</span>
+        <span>ZALOGUJ SIĘ</span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <div class="subpage-wrap">
+      <div class="subpage-title">CHANGELOG</div>
+      <div class="subpage-subtitle">Historia zmian w grze Delveria</div>
+
+      <div class="cl-entry">
+        <div class="cl-version">v1.0.2</div>
+        <div class="cl-date">29 Listopada 2026</div>
+        <div class="cl-tags">
+          <span class="cl-tag new">Nowe</span>
+          <span class="cl-tag fix">Poprawki</span>
+        </div>
+        <ul class="cl-list">
+          <li><strong>Nieskończony świat</strong> — chunki generują się dynamicznie podczas podróży</li>
+          <li><strong>Jaskinie worm-winding</strong> — kręte tunele z progresywną trudnością</li>
+          <li><strong>Śnieg i piasek</strong> — poprawna głębokość warstwy powierzchniowej (3 bloki)</li>
+          <li><strong>Boss Vormak</strong> — pradawny wąż w głębinach, epicka walka</li>
+          <li>Nowa strona główna z animowanym tłem i instalatorem</li>
+          <li>Poprawiono błąd z generowaniem chunków przy krawędziach mapy</li>
+        </ul>
+      </div>
+
+      <div class="cl-entry">
+        <div class="cl-version">v1.0.1</div>
+        <div class="cl-date">26 Listopada 2026</div>
+        <div class="cl-tags">
+          <span class="cl-tag change">Zmiany</span>
+          <span class="cl-tag fix">Poprawki</span>
+        </div>
+        <ul class="cl-list">
+          <li>Poprawiono renderowanie kryształu 3D na ekranie głównym</li>
+          <li>Naprawiono zapis postępu na koncie Delveria</li>
+          <li>Optymalizacja wydajności na słabszych maszynach</li>
+          <li>Poprawiono kolory palety świata (purpurowo-niebieska)</li>
+        </ul>
+      </div>
+
+      <div class="cl-entry" style="border-color:transparent;">
+        <div class="cl-version">v1.0.0</div>
+        <div class="cl-date">25 Listopada 2026</div>
+        <div class="cl-tags">
+          <span class="cl-tag new">Premiera</span>
+        </div>
+        <ul class="cl-list">
+          <li>Pierwsza publiczna wersja gry Delveria</li>
+          <li>Proceduralny świat sandbox z systemem bloków</li>
+          <li>Kreator postaci i system kont</li>
+          <li>Animowany ekran główny z kryształem 3D</li>
+        </ul>
+      </div>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
