@@ -1,4 +1,4 @@
-import { BiomeId, GAME_CONSTANTS } from '../types/index.js';
+import { BiomeId, BlockId, GAME_CONSTANTS } from '../types/index.js';
 import { BiomeSystem } from '../world/BiomeSystem.js';
 export class DayNightSystem {
     scene;
@@ -14,7 +14,9 @@ export class DayNightSystem {
     sunSprite;
     moonSprite;
     bgGraphic;
-    bgScrollX = 0;
+    bgForeground;
+    bgGrass = [];
+    bgRedrawAccumMs = 999;
     // Procedural Starfield
     stars = [];
     totalStars = 85;
@@ -84,23 +86,27 @@ export class DayNightSystem {
         // 2. Stars Canvas (depth -9)
         this.starsGraphic = scene.add.graphics();
         this.starsGraphic.setScrollFactor(0);
-        this.starsGraphic.setDepth(-9);
+        this.starsGraphic.setDepth(-9.5);
         // 3. Sun Sprite (depth -8, behind foreground world and trees)
         this.sunSprite = scene.add.image(0, 0, 'celestial_sun');
         this.sunSprite.setScrollFactor(0);
-        this.sunSprite.setDepth(-8);
+        this.sunSprite.setDepth(-9.7);
         this.sunSprite.setOrigin(0.5, 0.5);
         this.sunSprite.setScale(1.15);
         // 4. Moon Sprite (depth -8)
         this.moonSprite = scene.add.image(0, 0, 'celestial_moon');
         this.moonSprite.setScrollFactor(0);
-        this.moonSprite.setDepth(-8);
+        this.moonSprite.setDepth(-9.7);
         this.moonSprite.setOrigin(0.5, 0.5);
         this.moonSprite.setScale(1.15);
         // 5b. Background parallax layer (trees, mountains) � depth -9.5
         this.bgGraphic = scene.add.graphics();
         this.bgGraphic.setScrollFactor(0);
-        this.bgGraphic.setDepth(-9);
+        this.bgGraphic.setDepth(-9.4);
+        this.bgForeground = scene.add.graphics();
+        this.bgForeground.setScrollFactor(0);
+        this.bgForeground.setDepth(-9.2);
+        this.bgGrass = this.createGrassPool(scene, 56);
         // 5. Initialize Starfield
         this.initStars();
         // Attach to window for debug / testing
@@ -159,9 +165,14 @@ export class DayNightSystem {
         const visBottom = cy + halfVisH;
         // 1. Render Fluid Sky Gradient
         this.renderSky(progress, visLeft, visRight, visTop, visBottom, halfVisW, halfVisH);
-        // 1b. Background parallax layers
-        const camX = camera ? camera.scrollX : 0;
-        this.renderBackground(progress, camX, visLeft, visRight, visTop, visBottom);
+        // 1b. Tło paralaksowe — odświeżane ~25 razy na sekundę (wystarcza dla wolnej paralaksy
+        // i nie obciąża renderowania setkami prostokątów w każdej klatce).
+        this.bgRedrawAccumMs += delta;
+        if (this.bgRedrawAccumMs >= 40) {
+            this.bgRedrawAccumMs = 0;
+            const camX = camera ? camera.scrollX : 0;
+            this.renderBackground(progress, camX, visLeft, visRight, visTop, visBottom);
+        }
         // 2. Render Twinkling Stars
         const starAlpha = this.getStarAlpha(progress);
         this.renderStars(this.cycleTimeMs, starAlpha, visLeft, visTop, halfVisW, halfVisH);
@@ -374,105 +385,318 @@ export class DayNightSystem {
         return isNight ? `🌙 Noc [${timeFormatted}]` : `☀️ Dzień [${timeFormatted}]`;
     }
     // =========================================================================
-    // BACKGROUND PARALLAX LAYERS (Terraria-style: g�ry + drzewa + kryszta�y)
+    // TŁO PARALAKSOWE — pasma górskie w stylu Terrarii
+    // (trzy grzbiety w paralaksie, trawa z gry i świecące rośliny u podnóża)
     // =========================================================================
+    /** Deterministyczny szum 0..1 — dzięki niemu tło jest identyczne w każdej klatce. */
+    bgNoise(n, seed) {
+        const x = Math.sin(n * 127.1 + seed * 311.7) * 43758.5453;
+        return x - Math.floor(x);
+    }
+    mixRgb(a, b, t) {
+        const k = Math.max(0, Math.min(1, t));
+        return [
+            a[0] + (b[0] - a[0]) * k,
+            a[1] + (b[1] - a[1]) * k,
+            a[2] + (b[2] - a[2]) * k,
+        ];
+    }
+    rgbColor(c) {
+        return Phaser.Display.Color.GetColor(Math.max(0, Math.min(255, Math.round(c[0]))), Math.max(0, Math.min(255, Math.round(c[1]))), Math.max(0, Math.min(255, Math.round(c[2]))));
+    }
+    /**
+     * Wysokość grzbietu 0..1 dla danej pozycji w świecie tła. Szczyt na granicy
+     * segmentu, dolina w środku, proste zbocza — sylwetka góry, nie wydmy.
+     */
+    ridgeProfile(worldX, seed) {
+        const P = 360;
+        const u = worldX / P;
+        const k = Math.floor(u);
+        const f = u - k;
+        // Grzbiet to ciągły masyw: szczyty na granicach segmentów, a doliny ani
+        // przez chwilę nie schodzą do linii gruntu — inaczej wychodzą samotne trójkąty.
+        const peakL = 0.78 + this.bgNoise(k, seed) * 0.22;
+        const peakR = 0.78 + this.bgNoise(k + 1, seed) * 0.22;
+        const valley = 0.42 + this.bgNoise(k, seed + 5.1) * 0.16;
+        // Dolina nie leży w połowie — zbocza mają różną długość, jak w górach.
+        const vpos = 0.34 + this.bgNoise(k, seed + 7.7) * 0.32;
+        const base = f < vpos
+            ? peakL + (valley - peakL) * (f / vpos)
+            : valley + (peakR - valley) * ((f - vpos) / (1 - vpos));
+        // Skalne załamania zbocza: dwa rzędy wielkości schodków, żeby zbocze nie było
+        // gładką kreską, tylko poszarpaną skałą.
+        const rock = (this.bgNoise(k * 9 + Math.floor(f * 9), seed + 3.3) - 0.5) * 0.075 +
+            (this.bgNoise(k * 5 + Math.floor(f * 21), seed + 8.1) - 0.5) * 0.03;
+        return Math.max(0, Math.min(1, base + rock));
+    }
+    /** Rysuje jedno pasmo górskie jako ciągły, schodkowy grzbiet (pixel-art). */
+    drawMountainRidge(g, camX, visLeft, visRight, cfg) {
+        const off = camX * cfg.parallax;
+        const step = cfg.step;
+        const first = Math.floor(visLeft / step) - 2;
+        const last = Math.ceil(visRight / step) + 2;
+        // Próbkujemy profil o `off` DALEJ w świecie, więc grzbiet ucieka w lewo
+        // szybciej niż kamera (a nie w prawo, jak przy odejmowaniu).
+        const heights = [];
+        for (let i = first; i <= last; i++) {
+            heights.push(this.ridgeProfile(i * step + off, cfg.seed));
+        }
+        // Wygładzony trend wysokości — decyduje o stronie oświetlenia. Bez tego
+        // drobne skalne załamania robią pionowe paski światła i cienia.
+        const trend = [];
+        for (let k = 0; k < heights.length; k++) {
+            let sum = 0;
+            let cnt = 0;
+            for (let j = k - 3; j <= k + 3; j++) {
+                const v = heights[j];
+                if (v !== undefined) {
+                    sum += v;
+                    cnt++;
+                }
+            }
+            trend.push(sum / Math.max(1, cnt));
+        }
+        for (let i = first; i <= last; i++) {
+            const k = i - first;
+            const h = heights[k];
+            const x = i * step;
+            const y = Math.round((cfg.baseY - cfg.height * h) / 2) * 2;
+            const slope = (trend[k + 4] ?? trend[k]) - (trend[k - 4] ?? trend[k]);
+            const solidH = Math.max(0, cfg.bottomY - y);
+            // Cała ściana zwrócona w lewo jest oświetlona, w prawo — w cieniu.
+            // Dzięki temu bryła ma objętość, a nie tylko 8-px rąbek pod grzbietem.
+            g.fillStyle(slope > 0.0005 ? cfg.lit : slope < -0.0005 ? cfg.shade : cfg.body, cfg.alpha);
+            g.fillRect(x, y, step + 1, solidH);
+            // Wąski, ciemniejszy rąbek tuż pod krawędzią — ostrzejszy kontur szczytu.
+            g.fillStyle(cfg.shade, cfg.alpha);
+            g.fillRect(x, y, step + 1, 2);
+        }
+    }
+    /** Pula kafli trawy z gry — tylko górna część kafla (źdźbła), bez ziemi. */
+    createGrassPool(scene, count) {
+        const key = `tile_${BlockId.GRASS}`;
+        if (!scene.textures.exists(key))
+            return [];
+        const pool = [];
+        for (let i = 0; i < count; i++) {
+            const img = scene.add.image(0, 0, key)
+                .setOrigin(0, 0)
+                .setScrollFactor(0)
+                .setDepth(-9.1)
+                .setVisible(false);
+            img.setCrop(0, 0, 24, 10);
+            pool.push(img);
+        }
+        return pool;
+    }
     renderBackground(progress, camX, visLeft, visRight, visTop, visBottom) {
         const g = this.bgGraphic;
+        const fg = this.bgForeground;
         g.clear();
-        const W = this.scene.scale.width;
-        const H = this.scene.scale.height;
-        const isDay = progress < 0.5;
-        const dayT = isDay ? Math.min(1, progress / 0.25) : Math.max(0, 1 - (progress - 0.5) / 0.25);
-        // Sky horizon line Y (bottom 35% of screen = terrain area, skip background there)
-        const horizonY = H * 0.63;
-        // --- Warstwa 1: Dalekie g�ry (paralaksa 0.08) ---
-        const mOff = camX * 0.08;
-        const mAlpha = 0.28 + dayT * 0.18;
-        // dark indigo-purple mountains matching Delveria palette
-        const mR1 = Math.round(18 + dayT * 22), mG1 = Math.round(12 + dayT * 18), mB1 = Math.round(42 + dayT * 30);
-        g.fillStyle(Phaser.Display.Color.GetColor(mR1, mG1, mB1), mAlpha);
-        this.drawMountainRange(g, camX, 0.08, horizonY * 0.72, 90, 0.007, W, 10);
-        // --- Warstwa 2: �rednie g�ry (paralaksa 0.15) ---
-        const mR2 = Math.round(14 + dayT * 16), mG2 = Math.round(10 + dayT * 14), mB2 = Math.round(32 + dayT * 22);
-        g.fillStyle(Phaser.Display.Color.GetColor(mR2, mG2, mB2), mAlpha + 0.08);
-        this.drawMountainRange(g, camX, 0.15, horizonY * 0.82, 65, 0.011, W, 8);
-        // --- Warstwa 3: Dalekie drzewa � kryszta�owe sylwetki (paralaksa 0.22) ---
-        const tAlpha = 0.22 + dayT * 0.20;
-        const tR = Math.round(20 + dayT * 25), tG = Math.round(8 + dayT * 15), tB = Math.round(55 + dayT * 40);
-        g.fillStyle(Phaser.Display.Color.GetColor(tR, tG, tB), tAlpha);
-        this.drawTreeLine(g, camX, 0.22, horizonY * 0.88, 55, 20, W, 1234);
-        // --- Warstwa 4: Bliskie drzewa (paralaksa 0.35) ---
-        const t2R = Math.round(12 + dayT * 18), t2G = Math.round(6 + dayT * 12), t2B = Math.round(38 + dayT * 28);
-        g.fillStyle(Phaser.Display.Color.GetColor(t2R, t2G, t2B), tAlpha + 0.12);
-        this.drawTreeLine(g, camX, 0.35, horizonY * 0.95, 70, 26, W, 5678);
-        // --- Warstwa 5: Kryszta�owe kolumny w tle (paralaksa 0.12) ---
-        const cAlpha = 0.10 + dayT * 0.08;
-        g.fillStyle(0x4c1d95, cAlpha);
-        this.drawCrystalSpires(g, camX, 0.12, horizonY * 0.78, W, 9012);
-    }
-    drawMountainRange(g, camX, parallax, baseY, amplitude, freq, W, step) {
-        const off = camX * parallax;
-        const startX = -step * 2;
-        const endX = W + step * 2;
-        g.beginPath();
-        g.moveTo(startX, baseY);
-        for (let x = startX; x <= endX; x += step) {
-            const wx = x + off;
-            const y = baseY
-                - amplitude * (0.5 + 0.5 * Math.sin(wx * freq))
-                - amplitude * 0.3 * Math.sin(wx * freq * 2.3 + 1.1)
-                - amplitude * 0.15 * Math.sin(wx * freq * 5.1 + 2.7);
-            g.lineTo(x, y);
-        }
-        g.lineTo(endX, baseY + amplitude * 0.5);
-        g.lineTo(startX, baseY + amplitude * 0.5);
-        g.closePath();
-        g.fillPath();
-    }
-    drawTreeLine(g, camX, parallax, baseY, maxH, spacing, W, seed) {
-        const off = camX * parallax;
-        // deterministic pseudo-random from x+seed
-        const rng = (n) => {
-            const x = Math.sin(n * 127.1 + seed * 311.7) * 43758.5453;
-            return x - Math.floor(x);
+        fg.clear();
+        const scene = this.scene;
+        const cam = scene.cameras?.main;
+        const wm = scene.worldManager;
+        if (!cam || !wm || typeof wm.getTerrainSurfaceY !== 'function')
+            return;
+        const T = GAME_CONSTANTS.TILE_SIZE;
+        const view = cam.worldView;
+        // Poziom gruntu w układzie tła (scrollFactor 0) — las stoi dokładnie na ziemi.
+        const centerTileX = Math.floor((view.x + view.width / 2) / T);
+        // Obiekty z scrollFactor 0 rysują się w przestrzeni "przed zoomem",
+        // więc przesunięcie liczymy bez mnożenia przez zoom (visTop już je uwzględnia).
+        const surfaceY = visTop + (wm.getTerrainSurfaceY(centerTileX) * T - view.y);
+        // Głęboko pod ziemią tło chowamy całkowicie — zostaje tylko mrok jaskiń.
+        if (surfaceY < visTop - 8)
+            return;
+        const span = visBottom - visTop;
+        const viewW = visRight - visLeft;
+        const night = this.getNightFactor();
+        // Ciepły blask o wschodzie i zachodzie.
+        const warm = Math.max(0, 1 - Math.min(Math.abs(progress), Math.abs(progress - 0.5), Math.abs(progress - 1)) / 0.09);
+        /** Dzień → noc, a potem delikatnie w ciepły blask świtu/zmierzchu. */
+        const tone = (day, nightCol, warmCol) => {
+            const mixed = this.mixRgb(day, nightCol, night);
+            return this.rgbColor(this.mixRgb(mixed, warmCol, warm * 0.28 * (1 - night)));
         };
-        const startCol = Math.floor((off - spacing * 2) / spacing);
-        const endCol = startCol + Math.ceil((W + spacing * 4) / spacing);
-        for (let col = startCol; col <= endCol; col++) {
-            const r = rng(col);
-            const sx = col * spacing - (off % spacing) + (r - 0.5) * spacing * 0.4;
-            const h = maxH * (0.55 + r * 0.45);
-            const tw = h * (0.45 + rng(col + 1000) * 0.3);
-            const trunkH = h * 0.3;
-            // trunk
-            g.fillRect(sx - 2, baseY - trunkH, 4, trunkH);
-            // canopy � pixel-art triangle layers (Delveria crystal tree style)
-            const layers = 3;
-            for (let l = 0; l < layers; l++) {
-                const lw = tw * (1 - l * 0.28);
-                const lh = h * 0.22;
-                const ly = baseY - trunkH - l * lh * 0.75;
-                g.fillTriangle(sx, ly - lh, sx - lw / 2, ly, sx + lw / 2, ly);
+        // 2. Pasmo górskie w tle: trzy grzbiety w paralaksie. Szerokie, gładkie
+        //    zbocza i wyraźne szczyty — bryła gór, nie poszarpane kępy.
+        this.drawMountainRidge(g, camX, visLeft, visRight, {
+            parallax: 0.18,
+            baseY: surfaceY + 20,
+            height: span * 0.50,
+            step: 4,
+            bottomY: visBottom + 60,
+            body: tone([138, 156, 180], [18, 24, 42], [176, 138, 134]),
+            lit: tone([164, 182, 206], [26, 34, 56], [196, 158, 148]),
+            shade: tone([112, 132, 158], [13, 18, 34], [152, 116, 120]),
+            seed: 1.9,
+            alpha: 1,
+        });
+        this.drawMountainRidge(g, camX, visLeft, visRight, {
+            parallax: 0.32,
+            baseY: surfaceY + 12,
+            height: span * 0.34,
+            step: 4,
+            bottomY: visBottom + 60,
+            body: tone([84, 106, 116], [13, 18, 32], [150, 118, 116]),
+            lit: tone([110, 134, 140], [18, 24, 42], [170, 136, 130]),
+            shade: tone([62, 84, 94], [10, 14, 26], [130, 100, 102]),
+            seed: 5.3,
+            alpha: 1,
+        });
+        this.drawMountainRidge(g, camX, visLeft, visRight, {
+            parallax: 0.44,
+            baseY: surfaceY + 2,
+            height: span * 0.16,
+            step: 4,
+            bottomY: visBottom + 40,
+            body: tone([46, 62, 54], [9, 13, 24], [132, 104, 102]),
+            lit: tone([68, 88, 74], [13, 18, 30], [152, 122, 114]),
+            shade: tone([32, 46, 42], [7, 10, 20], [114, 88, 90]),
+            seed: 9.7,
+            alpha: 1,
+        });
+        // 5. Trawa z głównej gry — prawdziwe kafle trawy w tle (paralaksa 0.55).
+        for (const img of this.bgGrass)
+            img.setVisible(false);
+        if (this.bgGrass.length) {
+            const grassTint = tone([88, 124, 94], [26, 38, 42], [150, 132, 118]);
+            const tileW = 24;
+            const offGrass = camX * 0.55;
+            const firstGrass = Math.floor((visLeft + offGrass) / tileW) - 1;
+            const lastGrass = Math.ceil((visRight + offGrass) / tileW) + 1;
+            // Wąski cień pod źdźbłami — żeby między nimi nie prześwitywało niebo.
+            fg.fillStyle(tone([30, 52, 36], [10, 16, 18], [86, 68, 60]), 1);
+            fg.fillRect(visLeft - 40, surfaceY, viewW + 80, 6);
+            for (let i = firstGrass; i <= lastGrass; i++) {
+                const img = this.bgGrass[((i % this.bgGrass.length) + this.bgGrass.length) % this.bgGrass.length];
+                img
+                    .setVisible(true)
+                    .setPosition(Math.round(i * (tileW - 1) - offGrass), Math.round(surfaceY - 8))
+                    .setFlipX(this.bgNoise(i, 2.1) > 0.5)
+                    .setTint(grassTint);
+            }
+        }
+        // 6. Kępy trawy i kwiatki przy linii gruntu (paralaksa 0.6).
+        this.drawGlowPlants(fg, camX, 0.6, visLeft, visRight, surfaceY - 4, tone([196, 132, 252], [70, 44, 96], [236, 160, 180]), tone([125, 211, 252], [40, 62, 96], [200, 190, 210]), 1, 6.1);
+    }
+    /** Rysuje pikselowy sprite 1-px z wierszy tekstowych ('P' płatek, 'C' środek). */
+    drawPixelSprite(g, x, y, rows, petal, core, alpha) {
+        for (let ry = 0; ry < rows.length; ry++) {
+            const row = rows[ry];
+            let runStart = -1;
+            let runColor = 0;
+            for (let rx = 0; rx <= row.length; rx++) {
+                const ch = rx < row.length ? row[rx] : '.';
+                const color = ch === 'P' ? petal : ch === 'C' ? core : 0;
+                if (color !== runColor) {
+                    if (runColor !== 0 && runStart >= 0) {
+                        g.fillStyle(runColor, alpha);
+                        g.fillRect(x + runStart, y + ry, rx - runStart, 1);
+                    }
+                    runStart = rx;
+                    runColor = color;
+                }
             }
         }
     }
-    drawCrystalSpires(g, camX, parallax, baseY, W, seed) {
+    /** Kępy trawy i kwiatki przy linii gruntu (1-px piksel, bez poświaty). */
+    drawGlowPlants(g, camX, parallax, visLeft, visRight, baseY, glowA, glowB, alpha, seed) {
         const off = camX * parallax;
-        const spacing = 140;
-        const rng = (n) => {
-            const x = Math.sin(n * 91.3 + seed * 213.5) * 43758.5453;
-            return x - Math.floor(x);
-        };
-        const startCol = Math.floor((off - spacing) / spacing);
-        const endCol = startCol + Math.ceil((W + spacing * 2) / spacing);
-        for (let col = startCol; col <= endCol; col++) {
-            const r = rng(col);
-            const sx = col * spacing - (off % spacing) + (r - 0.5) * spacing * 0.5;
-            const h = 60 + r * 80;
-            const w = 12 + rng(col + 500) * 16;
-            // Crystal diamond shape
-            g.fillTriangle(sx, baseY - h, sx - w / 2, baseY - h * 0.4, sx + w / 2, baseY - h * 0.4);
-            g.fillRect(sx - w / 3, baseY - h * 0.4, (w / 3) * 2, h * 0.4);
+        const daisy = [
+            '...PPP...',
+            '..PPPPP..',
+            '.PPPPPPP.',
+            '.PPPCPPP.',
+            'PPPCCCPPP',
+            '.PPPCPPP.',
+            '.PPPPPPP.',
+            '..PPPPP..',
+            '...PPP...',
+        ];
+        const tulip = [
+            'P.....P',
+            'PP...PP',
+            'PPP.PPP',
+            'PPPCPPP',
+            'PPPPPPP',
+            '.PPPPP.',
+            '..PPP..',
+            '...P...',
+            '...P...',
+        ];
+        const bud = [
+            '..P..',
+            '.PPP.',
+            'PPCPP',
+            '.PPP.',
+            '..P..',
+        ];
+        const bush = [
+            '...PPPP...',
+            '..PPPPPP..',
+            '.PPPPPPPP.',
+            'PPPPPPPPPP',
+            '.PPPPPPPP.',
+        ];
+        // Kępy trawy — gęsto, pojedyncze źdźbła, żeby pas nie był pusty.
+        const tuftSpacing = 20;
+        const tf = Math.floor((visLeft + off) / tuftSpacing) - 1;
+        const tl = Math.ceil((visRight + off) / tuftSpacing) + 1;
+        for (let i = tf; i <= tl; i++) {
+            const r = this.bgNoise(i, seed + 2.2);
+            if (r < 0.18)
+                continue;
+            const bx = Math.round(i * tuftSpacing - off + (this.bgNoise(i, seed + 4.4) - 0.5) * 12);
+            const blades = 2 + Math.floor(r * 3);
+            g.fillStyle(0x2f4635, alpha);
+            for (let b = 0; b < blades; b++) {
+                const bh = 3 + Math.round(this.bgNoise(i * 3 + b, seed + 6.6) * 9);
+                const lean = this.bgNoise(i * 5 + b, seed + 8.8) > 0.5 ? 1 : -1;
+                g.fillRect(bx + b * 2 - 2, baseY - bh, 1, bh);
+                g.fillRect(bx + b * 2 - 2 + lean, baseY - bh - 1, 1, 2);
+            }
+        }
+        // Krzaczki — wypełniają pas między kępami trawy.
+        const bushSpacing = 143;
+        const bf = Math.floor((visLeft + off) / bushSpacing) - 1;
+        const bl = Math.ceil((visRight + off) / bushSpacing) + 1;
+        for (let i = bf; i <= bl; i++) {
+            if (this.bgNoise(i, seed + 13.7) < 0.3)
+                continue;
+            const bx = Math.round(i * bushSpacing - off + (this.bgNoise(i, seed + 15.2) - 0.5) * 70);
+            g.fillStyle(0x2a4030, alpha);
+            g.fillRect(bx, baseY - 3, 1, 3);
+            this.drawPixelSprite(g, bx - 5, baseY - 13, bush, 0x35513a, 0x35513a, alpha);
+        }
+        // Kwiatki — trzy odmiany, wysoko nad linią trawy.
+        const spacing = 58;
+        const first = Math.floor((visLeft + off) / spacing) - 1;
+        const last = Math.ceil((visRight + off) / spacing) + 1;
+        for (let i = first; i <= last; i++) {
+            if (this.bgNoise(i, seed) < 0.28)
+                continue;
+            const sx = Math.round(i * spacing - off + (this.bgNoise(i, seed + 3.7) - 0.5) * 34);
+            const h = 18 + Math.round(this.bgNoise(i, seed + 7.1) * 12);
+            const topY = baseY - h;
+            const glow = this.bgNoise(i, seed + 9.1) > 0.55 ? glowB : glowA;
+            const core = glow === glowA ? glowB : glowA;
+            const kind = this.bgNoise(i, seed + 1.3);
+            // łodyga z dwoma listkami
+            g.fillStyle(0x334a38, alpha);
+            g.fillRect(sx, topY + 6, 1, h - 6);
+            g.fillRect(sx - 3, topY + 11, 3, 1);
+            g.fillRect(sx + 1, topY + 16, 3, 1);
+            if (kind < 0.42) {
+                this.drawPixelSprite(g, sx - 4, topY, daisy, glow, core, alpha);
+            }
+            else if (kind < 0.78) {
+                this.drawPixelSprite(g, sx - 3, topY, tulip, glow, core, alpha);
+            }
+            else {
+                this.drawPixelSprite(g, sx - 2, topY + 2, bud, glow, core, alpha);
+            }
         }
     }
 }
