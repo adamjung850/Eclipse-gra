@@ -484,6 +484,55 @@ export class VormakBoss {
             this.prepareTelegraph();
         }
     }
+    ensureSpikeWarningTexture() {
+        const key = 'vormak_spike_warning_icon';
+        if (this.scene.textures.exists(key))
+            return;
+        const tex = this.scene.textures.createCanvas(key, 20, 24);
+        if (!tex)
+            return;
+        const ctx = tex.getContext();
+        ctx.clearRect(0, 0, 20, 24);
+        // Pixel-art upward jagged crystal spike warning chevron (purple/amber)
+        const rows = [
+            '.........OO.........',
+            '........OYYO........',
+            '.......OYYYYO.......',
+            '......OYYWWYYO......',
+            '.....OYYPPPPYYO.....',
+            '....OYPPPPPPPPYO....',
+            '...OYYPPPPPPPPYYO...',
+            '..OYPPPO....OPPPYO..',
+            '.OYYPPO......OPPYYO.',
+            '.OPPP..........PPPO.',
+            '..OO............OO..',
+            '....................',
+            '........OYYO........',
+            '.......OYYYYO.......',
+            '......OYPPPPYO......',
+            '.....OYPPWWPPYO.....',
+            '....OYPPPPPPPPYO....',
+            '...OYYPPPPPPPPYYO...',
+            '..OO.OPPPPPPPPO.OO..',
+            '......OOOOOOOO......',
+        ];
+        const palette = {
+            O: '#1e1b4b',
+            P: '#a855f7',
+            Y: '#f59e0b',
+            W: '#fef08a',
+        };
+        rows.forEach((row, y) => {
+            for (let x = 0; x < row.length; x++) {
+                const ch = row[x];
+                if (ch !== '.' && palette[ch]) {
+                    ctx.fillStyle = palette[ch];
+                    ctx.fillRect(x, y + 2, 1, 1);
+                }
+            }
+        });
+        tex.refresh();
+    }
     /**
      * Determines next attack target position and initiates visual telegraphing.
      * Attacks:
@@ -552,68 +601,89 @@ export class VormakBoss {
         this.hasBreachedSurface = false;
         this.hasBreachedEntry = false;
         this.hasFiredSpikes = false;
-        // Create Red/Cyan Exclamation Mark Telegraph
-        if (!this.telegraphWarningSprite) {
-            this.telegraphWarningSprite = this.scene.add.sprite(targetX, surfaceY - 32, 'vormak_warning_mark');
-            this.telegraphWarningSprite.setDepth(28);
+        const isJumpAttack = this.nextAttackType === 'leap' || this.nextAttackType === 'slam';
+        if (isJumpAttack) {
+            // Warning ONLY shown for jump attacks, right where Vormak will leap out
+            if (!this.telegraphWarningSprite) {
+                this.telegraphWarningSprite = this.scene.add.sprite(targetX, surfaceY - 34, 'vormak_warning_mark');
+                this.telegraphWarningSprite.setDepth(28);
+            }
+            else {
+                this.telegraphWarningSprite.setPosition(targetX, surfaceY - 34);
+                this.telegraphWarningSprite.setVisible(true);
+            }
+            this.telegraphWarningSprite.setScale(1);
+            this.scene.tweens.killTweensOf(this.telegraphWarningSprite);
+            this.scene.tweens.add({
+                targets: this.telegraphWarningSprite,
+                scaleX: 1.35,
+                scaleY: 1.35,
+                duration: 180,
+                yoyo: true,
+                repeat: 3,
+                ease: 'Sine.easeInOut'
+            });
+            if (!this.telegraphGroundHighlight) {
+                this.telegraphGroundHighlight = this.scene.add.graphics();
+                this.telegraphGroundHighlight.setDepth(15);
+            }
+            else {
+                this.telegraphGroundHighlight.clear();
+                this.telegraphGroundHighlight.setVisible(true);
+            }
+            this.sounds.play('boss_warn');
         }
         else {
-            this.telegraphWarningSprite.setPosition(targetX, surfaceY - 32);
-            this.telegraphWarningSprite.setVisible(true);
+            // Non-jump attacks (quake, charge, plasma) do NOT show the jump warning mark
+            this.cleanupTelegraph();
         }
-        this.telegraphWarningSprite.setScale(1);
-        this.scene.tweens.killTweensOf(this.telegraphWarningSprite);
-        this.scene.tweens.add({
-            targets: this.telegraphWarningSprite,
-            scaleX: 1.35,
-            scaleY: 1.35,
-            duration: 180,
-            yoyo: true,
-            repeat: 3,
-            ease: 'Sine.easeInOut'
-        });
-        // Create Red Flashing Ground Highlight Graphic
-        if (!this.telegraphGroundHighlight) {
-            this.telegraphGroundHighlight = this.scene.add.graphics();
-            this.telegraphGroundHighlight.setDepth(15);
-        }
-        else {
-            this.telegraphGroundHighlight.clear();
-            this.telegraphGroundHighlight.setVisible(true);
-        }
-        this.sounds.play('boss_warn');
         this.state = VormakState.TELEGRAPHING;
-        // Faster warning in higher phases for increased challenge
-        this.stateTimer = this.phase === 1 ? 1200 : (this.phase === 2 ? 950 : 750);
+        if (isJumpAttack) {
+            this.stateTimer = this.phase === 1 ? 1150 : (this.phase === 2 ? 950 : 750);
+        }
+        else if (this.nextAttackType === 'quake') {
+            this.stateTimer = 420;
+        }
+        else {
+            this.stateTimer = 650;
+        }
     }
     /**
-     * Phase 2 telegraph update: Ground blocks flash red with warning mark.
+     * Phase 2 telegraph update: Ground blocks flash red ONLY for jump attacks.
      */
     updateTelegraphing(time, delta, dt) {
         this.stateTimer -= delta;
-        if (this.telegraphGroundHighlight) {
+        const isJumpAttack = this.nextAttackType === 'leap' || this.nextAttackType === 'slam';
+        if (isJumpAttack && this.telegraphGroundHighlight) {
             this.telegraphGroundHighlight.clear();
-            const flashAlpha = 0.40 + Math.sin(time * 0.032) * 0.35;
-            const highlightColor = this.nextAttackType === 'plasma' ? 0x00e5ff : 0xef4444;
-            this.telegraphGroundHighlight.fillStyle(highlightColor, flashAlpha);
-            this.telegraphGroundHighlight.lineStyle(2, this.nextAttackType === 'plasma' ? 0x38bdf8 : 0xff0000, flashAlpha + 0.25);
+            const flashAlpha = 0.42 + Math.sin(time * 0.032) * 0.32;
+            this.telegraphGroundHighlight.fillStyle(0xef4444, flashAlpha);
+            this.telegraphGroundHighlight.lineStyle(2, 0xff2222, flashAlpha + 0.25);
             const T = GAME_CONSTANTS.TILE_SIZE;
             const startX = this.emergencePos.x - 2.5 * T;
             const startY = this.emergencePos.y;
             this.telegraphGroundHighlight.fillRoundedRect(startX, startY, 5 * T, 2 * T, 4);
             this.telegraphGroundHighlight.strokeRoundedRect(startX, startY, 5 * T, 2 * T, 4);
         }
-        // Gentle seismic camera rumble before eruption
-        if (this.stateTimer < 450) {
+        // Gentle seismic camera rumble before jump eruption
+        if (isJumpAttack && this.stateTimer < 450) {
             this.scene.cameras.main.shake(60, 0.0015);
         }
-        // Smoothly steer towards launch approach point below emergence spot (catching up seamlessly if distant)
-        const launchPrepY = this.emergencePos.y + (this.nextAttackType === 'plasma' ? 30 : 95);
+        // Smoothly steer towards launch approach point below emergence spot
+        const launchPrepY = this.emergencePos.y + (this.nextAttackType === 'plasma' ? 30 : 92);
         const distToPrep = Phaser.Math.Distance.Between(this.head.x, this.head.y, this.emergencePos.x, launchPrepY);
-        const desiredAngle = Math.atan2(launchPrepY - this.head.y, this.emergencePos.x - this.head.x);
-        this.steerTowardsAngle(desiredAngle, 3.6 * dt);
-        const basePrepSpeed = this.phase === 1 ? 390 : 450;
-        this.currentSpeed = distToPrep > 220 ? 640 : basePrepSpeed;
+        if (isJumpAttack && this.stateTimer < 260 && distToPrep < 95) {
+            // Pre-aim upward right under the jump warning so emergence is seamless
+            const jumpDir = Math.sign(this.player.x - this.emergencePos.x) || 1;
+            const preLaunchAngle = -Math.PI / 2 + jumpDir * (this.nextAttackType === 'slam' ? 0.28 : 0.42);
+            this.steerTowardsAngle(preLaunchAngle, 5.5 * dt);
+        }
+        else {
+            const desiredAngle = Math.atan2(launchPrepY - this.head.y, this.emergencePos.x - this.head.x);
+            this.steerTowardsAngle(desiredAngle, 4.2 * dt);
+        }
+        const basePrepSpeed = this.phase === 1 ? 420 : 480;
+        this.currentSpeed = distToPrep > 200 ? 680 : basePrepSpeed;
         this.headVx = Math.cos(this.currentAngle) * this.currentSpeed;
         this.headVy = Math.sin(this.currentAngle) * this.currentSpeed;
         this.head.x += this.headVx * dt;
@@ -638,60 +708,67 @@ export class VormakBoss {
         }
     }
     /**
-     * Attack 1: Breach Leap - Erupts skyward in a majestic, smoothly curved arc.
+     * Attack 1: Breach Leap - Erupts skyward in a smooth, natural parabolic arc from the warning spot.
      */
     startBreachLeap() {
         this.cleanupTelegraph();
+        // Smoothly align X to the telegraphed emergence spot if slightly off underground
+        if (Math.abs(this.head.x - this.emergencePos.x) > 36) {
+            this.head.x = Phaser.Math.Linear(this.head.x, this.emergencePos.x, 0.75);
+        }
+        if (this.head.y < this.emergencePos.y + 24) {
+            this.head.y = this.emergencePos.y + 42;
+        }
         this.breachDirX = Math.sign(this.player.x - this.head.x) || (Math.random() < 0.5 ? -1 : 1);
-        const targetLaunchAngle = -Math.PI / 2 + this.breachDirX * 0.55;
-        // Gentle initial nudge; updateBreachLeap steers smoothly the rest of the way
-        this.steerTowardsAngle(targetLaunchAngle, 0.55);
-        this.currentSpeed = this.phase === 1 ? 840 : (this.phase === 2 ? 920 : 980);
-        this.headVx = Math.cos(this.currentAngle) * this.currentSpeed;
-        this.headVy = Math.sin(this.currentAngle) * this.currentSpeed;
+        const launchSpeedY = this.phase === 1 ? -690 : (this.phase === 2 ? -750 : -800);
+        const launchSpeedX = this.breachDirX * (this.phase === 1 ? 255 : 295);
+        this.headVx = launchSpeedX;
+        this.headVy = launchSpeedY;
+        this.currentSpeed = Math.hypot(this.headVx, this.headVy);
+        this.currentAngle = Math.atan2(this.headVy, this.headVx);
+        this.head.rotation = this.currentAngle;
         this.state = VormakState.BREACH_LEAP;
-        this.stateTimer = 560;
+        this.stateTimer = 260;
     }
     updateBreachLeap(delta, dt) {
         this.stateTimer -= delta;
-        // Keep committed horizontal arc direction so Vormak never reverses mid-leap onto his own tail
-        const launchAngle = -Math.PI / 2 + this.breachDirX * 0.55;
-        this.steerTowardsAngle(launchAngle, 4.5 * dt);
-        this.headVx = Math.cos(this.currentAngle) * this.currentSpeed;
-        this.headVy = Math.sin(this.currentAngle) * this.currentSpeed;
+        const breachSurfaceY = this.findSurfaceTileY(this.head.x) * GAME_CONSTANTS.TILE_SIZE;
+        // Apply natural gravity as soon as Vormak nears/breaches the surface for a smooth ballistic arc
+        if (this.head.y <= breachSurfaceY + 18) {
+            this.headVy += 740 * dt;
+        }
         this.head.x += this.headVx * dt;
         this.head.y += this.headVy * dt;
-        this.head.rotation = Math.atan2(this.headVy, this.headVx);
-        const breachSurfaceY = this.findSurfaceTileY(this.head.x) * GAME_CONSTANTS.TILE_SIZE;
-        if (!this.hasBreachedSurface && this.head.y <= breachSurfaceY + 20) {
+        this.currentAngle = Math.atan2(this.headVy, this.headVx);
+        this.head.rotation = this.currentAngle;
+        if (!this.hasBreachedSurface && this.head.y <= breachSurfaceY + 12) {
             this.hasBreachedSurface = true;
             this.triggerEarthDebrisExplosion(this.head.x, breachSurfaceY);
             this.sounds.play('boss_emerge');
             this.sounds.play('boss_roar');
             this.scene.cameras.main.shake(180, 0.004);
         }
-        if (this.stateTimer <= 0) {
+        if (this.stateTimer <= 0 || this.hasBreachedSurface) {
             this.state = VormakState.AIRBORNE_ARC;
-            this.stateTimer = 1600;
+            this.stateTimer = 1800;
         }
     }
     /**
-     * Airborne Arc: Controlled gravity lets the entire serpent soar within camera view.
-     * Spits stone spikes and spores at apex!
+     * Airborne Arc: Continuous gravity lets the entire serpent soar and dive naturally.
      */
     updateAirborneArc(delta, dt) {
         this.stateTimer -= delta;
-        // Realistic gravity pulls serpent naturally back down
-        this.headVy += 520 * dt;
-        this.headVx *= 0.994;
-        // Gently steer head X towards player if drifting too far (> 240px away)
+        // Realistic continuous gravity pulls serpent naturally back down
+        this.headVy += 740 * dt;
+        this.headVx *= 0.996;
+        // Gently steer head X towards player only if drifting very far (> 280px away)
         const distToPlayerX = this.player.x - this.head.x;
-        if (Math.abs(distToPlayerX) > 240) {
-            this.headVx += Math.sign(distToPlayerX) * 450 * dt;
+        if (Math.abs(distToPlayerX) > 280) {
+            this.headVx += Math.sign(distToPlayerX) * 320 * dt;
         }
         // Gentle high-altitude ceiling so boss stays visible while soaring majestically
         if (this.head.y < this.player.y - 340) {
-            this.headVy += 750 * dt;
+            this.headVy += 680 * dt;
         }
         this.head.x += this.headVx * dt;
         this.head.y += this.headVy * dt;
@@ -705,9 +782,9 @@ export class VormakBoss {
                 this.fireToxicSpores();
             }
         }
-        // Head re-enters the ground
+        // Head re-enters the ground smoothly preserving descent momentum
         const surfaceY = this.findSurfaceTileY(this.head.x) * GAME_CONSTANTS.TILE_SIZE;
-        if ((this.headVy > 0 && this.head.y >= surfaceY - 10) || this.stateTimer <= 0) {
+        if ((this.headVy > 0 && this.head.y >= surfaceY - 4) || this.stateTimer <= 0) {
             this.startDive();
         }
     }
@@ -794,14 +871,15 @@ export class VormakBoss {
             const p = this.pendingSpikes[i];
             p.telegraphDelay -= delta;
             p.eruptDelay -= delta;
-            // 1. Trigger distinct pixel-art ground tremor & emerging spike-tip warning 600ms before eruption!
+            // 1. Trigger distinct violet/amber spike warning right where the spike will erupt!
             if (!p.telegraphSpawned && p.telegraphDelay <= 0) {
                 p.telegraphSpawned = true;
-                // Glowing red/orange ground crack fissure
+                this.ensureSpikeWarningTexture();
+                // Glowing violet/amber ground fissure right at spike spawn point
                 const crack = this.scene.add.sprite(p.x, p.y + 4, 'telegraph_spike_crack');
                 crack.setOrigin(0.5, 1.0);
                 crack.setDepth(14);
-                crack.setTint(0xff5533);
+                crack.setTint(0xc084fc);
                 crack.setScale(0.95);
                 this.scene.tweens.add({
                     targets: crack,
@@ -813,36 +891,37 @@ export class VormakBoss {
                     duration: 100
                 });
                 p.crackSprite = crack;
-                // Vertical pixel-art danger beam / heat glow rising from the ground crack
+                // Distinct jagged purple/amber spike-chevron warning icon above the exact spike spot
+                const icon = this.scene.add.sprite(p.x, p.y - 24, 'vormak_spike_warning_icon');
+                icon.setOrigin(0.5, 0.5);
+                icon.setDepth(27);
+                icon.setScale(1.1);
+                this.scene.tweens.add({
+                    targets: icon,
+                    y: p.y - 32,
+                    scaleX: 1.3,
+                    scaleY: 1.3,
+                    alpha: { from: 0.75, to: 1.0 },
+                    yoyo: true,
+                    repeat: 2,
+                    duration: 100
+                });
+                p.tipSprite = icon;
+                // Subtle purple/amber ground sparks at eruption point
                 const glow = this.scene.add.graphics();
                 glow.setDepth(15);
-                glow.fillStyle(0xef4444, 0.25);
-                glow.fillRect(p.x - 8, p.y - 42, 16, 44);
-                glow.fillStyle(0xf97316, 0.45);
-                glow.fillRect(p.x - 3, p.y - 34, 6, 36);
+                glow.fillStyle(0xa855f7, 0.35);
+                glow.fillRect(p.x - 10, p.y - 4, 20, 6);
+                glow.fillStyle(0xfbbf24, 0.75);
+                glow.fillRect(p.x - 4, p.y - 6, 8, 4);
                 this.scene.tweens.add({
                     targets: glow,
-                    alpha: { from: 0.35, to: 1.0 },
+                    alpha: { from: 0.4, to: 1.0 },
                     yoyo: true,
                     repeat: 2,
                     duration: 100
                 });
                 p.glowGraphic = glow;
-                // Trembling mini stalagmite tip peeking out of the ground crack before erupting
-                const tip = this.scene.add.sprite(p.x, p.y + 2, 'proj_stalagmite_spike');
-                tip.setOrigin(0.5, 1.0);
-                tip.setDepth(15.5);
-                tip.setScale(0.75, 0.32);
-                tip.setTint(0xff8866);
-                this.scene.tweens.add({
-                    targets: tip,
-                    x: p.x + 2,
-                    scaleY: 0.45,
-                    yoyo: true,
-                    repeat: 5,
-                    duration: 50
-                });
-                p.tipSprite = tip;
                 // Ground debris puff & warning sound
                 this.debrisEmitter.explode(3, p.x, p.y);
                 this.sounds.play('boss_warn');
@@ -934,15 +1013,23 @@ export class VormakBoss {
     startDeepAbyssSlam() {
         this.cleanupTelegraph();
         this.state = VormakState.DEEP_ABYSS_SLAM;
-        this.stateTimer = 900;
+        this.stateTimer = 1100;
+        if (Math.abs(this.head.x - this.emergencePos.x) > 36) {
+            this.head.x = Phaser.Math.Linear(this.head.x, this.emergencePos.x, 0.75);
+        }
+        if (this.head.y < this.emergencePos.y + 24) {
+            this.head.y = this.emergencePos.y + 42;
+        }
         // Launches upward in a clean arc (ensure minimum horizontal velocity so body never folds vertically)
         const surfaceY = this.findSurfaceTileY(this.head.x) * GAME_CONSTANTS.TILE_SIZE;
         const slamDir = Math.sign(this.player.x - this.head.x) || (Math.random() < 0.5 ? -1 : 1);
         this.breachDirX = slamDir;
-        this.steerTowardsAngle(-Math.PI / 2 + slamDir * 0.36, 0.55);
         const rawVx = (this.player.x - this.head.x) * 0.8;
-        this.headVx = Math.abs(rawVx) < 240 ? slamDir * 240 : Phaser.Math.Clamp(rawVx, -340, 340);
+        this.headVx = Math.abs(rawVx) < 220 ? slamDir * 220 : Phaser.Math.Clamp(rawVx, -300, 300);
         this.headVy = -760;
+        this.currentSpeed = Math.hypot(this.headVx, this.headVy);
+        this.currentAngle = Math.atan2(this.headVy, this.headVx);
+        this.head.rotation = this.currentAngle;
         this.sounds.play('boss_emerge');
         this.sounds.play('boss_roar');
         this.triggerEarthDebrisExplosion(this.head.x, surfaceY);
@@ -952,21 +1039,22 @@ export class VormakBoss {
     }
     updateDeepAbyssSlam(delta, dt) {
         this.stateTimer -= delta;
+        this.head.x += this.headVx * dt;
         this.head.y += this.headVy * dt;
-        this.headVy += 850 * dt; // Gravity decelerates ascent
+        this.headVy += 800 * dt; // Natural gravity arc
         // Clamp apex so it stays in camera
-        if (this.head.y < this.player.y - 220) {
-            this.headVy += 1200 * dt;
+        if (this.head.y < this.player.y - 240) {
+            this.headVy += 900 * dt;
         }
         this.currentAngle = Math.atan2(this.headVy, this.headVx);
         this.head.rotation = this.currentAngle;
         const surfaceY = this.findSurfaceTileY(this.head.x) * GAME_CONSTANTS.TILE_SIZE;
-        if ((this.headVy > 0 && this.head.y >= surfaceY - 10) || this.stateTimer <= 0) {
+        if ((this.headVy > 0 && this.head.y >= surfaceY - 4) || this.stateTimer <= 0) {
             this.startDive();
         }
     }
     /**
-     * Head slams into the ground, crushing earth, burrowing deep into subterranean crust, and releasing shockwaves!
+     * Head slams into the ground, preserving natural entry momentum & curving deep into the earth!
      */
     startDive() {
         if (!this.hasBreachedEntry) {
@@ -977,13 +1065,23 @@ export class VormakBoss {
             // Release Ground Shockwaves to the left and right!
             this.spawnGroundShockwaves(this.head.x, this.head.y);
         }
-        this.currentSpeed = this.phase === 1 ? 460 : 540;
+        // Preserve natural descent angle & momentum when entering the ground
+        const entrySpeed = Math.hypot(this.headVx, this.headVy);
+        if (entrySpeed > 60) {
+            this.currentAngle = Math.atan2(this.headVy, this.headVx);
+            this.currentSpeed = Phaser.Math.Clamp(entrySpeed, 360, 560);
+        }
+        else {
+            this.currentSpeed = this.phase === 1 ? 420 : 480;
+        }
         this.state = VormakState.DIVING_DOWN;
     }
     updateDivingDown(delta, dt) {
-        // Steers deeper into the earth in a wide sweeping curve downwards
+        // Smoothly curve deeper into the earth preserving momentum
+        const targetSpeed = this.phase === 1 ? 410 : 470;
+        this.currentSpeed = Phaser.Math.Linear(this.currentSpeed, targetSpeed, Math.min(1, 3.5 * dt));
         const diveCurveDir = this.headVx >= 0 ? 0.35 : -0.35;
-        this.steerTowardsAngle(Math.PI / 2 + diveCurveDir, 2.8 * dt);
+        this.steerTowardsAngle(Math.PI / 2 + diveCurveDir, 2.4 * dt);
         this.headVx = Math.cos(this.currentAngle) * this.currentSpeed;
         this.headVy = Math.sin(this.currentAngle) * this.currentSpeed;
         this.head.x += this.headVx * dt;
